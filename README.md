@@ -61,6 +61,28 @@ ng build --configuration production   # output en dist/
 
 > En Cloudflare Pages, el build se ejecuta automáticamente vía `scripts/cloudflare-build.sh` que inyecta `environment.prod.ts` desde variables de entorno.
 
+### 3. Pruebas locales sin internet (Mockoon, opcional)
+
+Para probar el frontend sin backend, sin MongoDB Atlas y sin Cloudflare R2 se incluye un entorno Mockoon en `mockoon/catalog-public.json` que responde la API pública en `http://localhost:3000/api`.
+
+1. Abrir `mockoon/catalog-public.json` con Mockoon Desktop y arrancar el entorno (botón ▶).
+2. Asegurarse de que el backend local **no** esté corriendo (Mockoon ocupa el mismo puerto 3000).
+3. `ng serve` normal: `src/environments/environment.ts` ya apunta a `http://localhost:3000/api`, no hay que cambiar código.
+
+Qué replica (solo flujo cliente; el panel admin **no** está mockeado):
+
+| Endpoint | Comportamiento en el mock |
+|---|---|
+| `GET /api/health` | `{ status: 'ok' }` |
+| `GET /api/categories` | Datos de `src/assets/data/categories.json` |
+| `GET /api/products` | Datos de `src/assets/data/products.json` (imágenes con `url: ""` → no se pide nada a R2) |
+| `GET /api/config` | Datos de contacto dummy (mismos defaults que `Config`) |
+| `POST /api/orders` | Orden con código fijo `CAR-MOCK1`, `status: 'pending'`, eco de los items enviados |
+| `GET /api/orders/:code/status` | Siempre `status: 'pending'` |
+| `PATCH /api/orders/:code/items` | Eco de los items enviados, `status: 'pending'` |
+
+Notas: Mockoon responde automáticamente los preflight `OPTIONS` (CORS) y las rutas usan el prefijo `/api`. Con el mock, toda orden queda `pending` (no hay forma de confirmarla). El único request externo del front es la hoja de Google Fonts en `src/index.html` (decorativa; si se quiere 100% offline, el navegador cae a la fuente del sistema).
+
 ## Configuración y secretos
 
 ### Frontend — `src/environments/`
