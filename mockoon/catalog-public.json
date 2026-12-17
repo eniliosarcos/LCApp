@@ -9,14 +9,14 @@
   "folders": [],
   "routes": [
     {
-      "uuid": "a1b2c3d4-1111-4000-8000-000000000001",
+      "uuid": "a1b2c3d4-1111-4000-8000-000000000002",
       "type": "http",
       "documentation": "",
       "method": "get",
       "endpoint": "health",
       "responses": [
         {
-          "uuid": "a1b2c3d4-2222-4000-8000-000000000001",
+          "uuid": "a1b2c3d4-1111-4000-8000-000000000001",
           "body": "{\n  \"status\": \"ok\",\n  \"timestamp\": \"2026-01-10T00:00:00.000Z\"\n}",
           "latency": 0,
           "statusCode": 200,
@@ -40,14 +40,14 @@
       "streamingInterval": 0
     },
     {
-      "uuid": "a1b2c3d4-1111-4000-8000-000000000002",
+      "uuid": "a1b2c3d4-1111-4000-8000-000000000004",
       "type": "http",
       "documentation": "",
       "method": "get",
       "endpoint": "categories",
       "responses": [
         {
-          "uuid": "a1b2c3d4-2222-4000-8000-000000000002",
+          "uuid": "a1b2c3d4-1111-4000-8000-000000000003",
           "body": "[\n  {\n    \"id\": \"c1\",\n    \"name\": \"Electrónica\",\n    \"slug\": \"electronica\",\n    \"description\": \"Gadgets y accesorios\"\n  },\n  {\n    \"id\": \"c2\",\n    \"name\": \"Hogar\",\n    \"slug\": \"hogar\",\n    \"description\": \"Muebles y decoración\"\n  },\n  {\n    \"id\": \"c3\",\n    \"name\": \"Ropa\",\n    \"slug\": \"ropa\",\n    \"description\": \"Indumentaria para todos\"\n  },\n  {\n    \"id\": \"c4\",\n    \"name\": \"Deportes\",\n    \"slug\": \"deportes\",\n    \"description\": \"Equipamiento deportivo\"\n  }\n]",
           "latency": 0,
           "statusCode": 200,
@@ -71,18 +71,18 @@
       "streamingInterval": 0
     },
     {
-      "uuid": "a1b2c3d4-1111-4000-8000-000000000003",
+      "uuid": "a1b2c3d4-1111-4000-8000-000000000006",
       "type": "http",
       "documentation": "",
       "method": "get",
       "endpoint": "products",
       "responses": [
         {
-          "uuid": "a1b2c3d4-2222-4000-8000-000000000003",
-          "body": "[\n  {\n    \"id\": \"p1\",\n    \"categoryId\": \"c1\",\n    \"name\": \"Teclado mecánico\",\n    \"slug\": \"teclado-mecanico\",\n    \"description\": \"Switch rojo, retroiluminación RGB\",\n    \"price\": 89.99,\n    \"discountPrice\": 79.99,\n    \"stock\": 25,\n    \"sku\": \"KBD-RED-RGB\",\n    \"tags\": [\n      \"teclado\",\n      \"gaming\",\n      \"rgb\"\n    ],\n    \"isActive\": true,\n    \"createdAt\": \"2026-01-10T00:00:00.000Z\",\n    \"images\": [\n      {\n        \"id\": \"p1-1\",\n        \"url\": \"\",\n        \"alt\": \"Teclado mecánico vista frontal\",\n        \"isPrimary\": true,\n        \"order\": 0\n      },\n      {\n        \"id\": \"p1-2\",\n        \"url\": \"\",\n        \"alt\": \"Teclado mecánico vista lateral\",\n        \"isPrimary\": false,\n        \"order\": 1\n      }\n    ]\n  },\n  {\n    \"id\": \"p2\",\n    \"categoryId\": \"c1\",\n    \"name\": \"Mouse inalámbrico\",\n    \"slug\": \"mouse-inalambrico\",\n    \"description\": \"Batería de 12 meses de duración\",\n    \"price\": 29.99,\n    \"stock\": 40,\n    \"sku\": \"MSE-WRL-001\",\n    \"tags\": [\n      \"mouse\",\n      \"inalámbrico\"\n    ],\n    \"isActive\": true,\n    \"createdAt\": \"2026-01-10T00:00:00.000Z\",\n    \"images\": [\n      {\n        \"id\": \"p2-1\",\n        \"url\": \"\",\n        \"alt\": \"Mouse inalámbrico\",\n        \"isPrimary\": true,\n        \"order\": 0\n      }\n    ]\n  },\n  {\n    \"id\": \"p3\",\n    \"categoryId\": \"c1\",\n    \"name\": \"Auriculares\",\n    \"slug\": \"auriculares\",\n    \"description\": \"Cancelación de ruido activa\",\n    \"price\": 59.99,\n    \"discountPrice\": 49.99,\n    \"stock\": 15,\n    \"sku\": \"AUX-ANC-002\",\n    \"tags\": [\n      \"audio\",\n      \"noise cancelling\"\n    ],\n    \"isActive\": true,\n    \"createdAt\": \"2026-01-10T00:00:00.000Z\",\n    \"images\": [\n      {\n        \"id\": \"p3-1\",\n        \"url\": \"\",\n        \"alt\": \"Auriculares\",\n        \"isPrimary\": true,\n        \"order\": 0\n      }\n    ]\n  },\n  {\n    \"id\": \"p4\",\n    \"categoryId\": \"c2\",\n    \"name\": \"Lámpara LED\",\n    \"slug\": \"lampara-led\",\n    \"description\": \"Luz cálida regulable\",\n    \"price\": 24.5,\n    \"stock\": 0,\n    \"sku\": \"LMP-LED-003\",\n    \"tags\": [\n      \"iluminación\"\n    ],\n    \"isActive\": true,\n    \"createdAt\": \"2026-01-10T00:00:00.000Z\",\n    \"images\": [\n      {\n        \"id\": \"p4-1\",\n        \"url\": \"\",\n        \"alt\": \"Lámpara LED\",\n        \"isPrimary\": true,\n        \"order\": 0\n      }\n    ]\n  },\n  {\n    \"id\": \"p5\",\n    \"categoryId\": \"c2\",\n    \"name\": \"Silla ergonómica\",\n    \"slug\": \"silla-ergonomica\",\n    \"description\": \"Soporte lumbar ajustable\",\n    \"price\": 149,\n    \"stock\": 8,\n    \"sku\": \"CHR-ERG-004\",\n    \"tags\": [\n      \"oficina\",\n      \"confort\"\n    ],\n    \"isActive\": true,\n    \"createdAt\": \"2026-01-10T00:00:00.000Z\",\n    \"images\": [\n      {\n        \"id\": \"p5-1\",\n        \"url\": \"\",\n        \"alt\": \"Silla ergonómica\",\n        \"isPrimary\": true,\n        \"order\": 0\n      }\n    ]\n  },\n  {\n    \"id\": \"p6\",\n    \"categoryId\": \"c3\",\n    \"name\": \"Camiseta de algodón\",\n    \"slug\": \"camiseta-algodon\",\n    \"description\": \"Varios colores disponibles\",\n    \"price\": 19.99,\n    \"stock\": 60,\n    \"sku\": \"TSH-CTG-005\",\n    \"tags\": [\n      \"ropa\",\n      \"algodón\"\n    ],\n    \"isActive\": true,\n    \"createdAt\": \"2026-01-10T00:00:00.000Z\",\n    \"images\": [\n      {\n        \"id\": \"p6-1\",\n        \"url\": \"\",\n        \"alt\": \"Camiseta de algodón\",\n        \"isPrimary\": true,\n        \"order\": 0\n      }\n    ]\n  },\n  {\n    \"id\": \"p7\",\n    \"categoryId\": \"c3\",\n    \"name\": \"Chaqueta\",\n    \"slug\": \"chaqueta\",\n    \"description\": \"Impermeable y abrigada\",\n    \"price\": 79.9,\n    \"discountPrice\": 69.9,\n    \"stock\": 12,\n    \"sku\": \"JCK-WTR-006\",\n    \"tags\": [\n      \"ropa\",\n      \"abrigo\"\n    ],\n    \"isActive\": true,\n    \"createdAt\": \"2026-01-10T00:00:00.000Z\",\n    \"images\": [\n      {\n        \"id\": \"p7-1\",\n        \"url\": \"\",\n        \"alt\": \"Chaqueta\",\n        \"isPrimary\": true,\n        \"order\": 0\n      }\n    ]\n  },\n  {\n    \"id\": \"p8\",\n    \"categoryId\": \"c4\",\n    \"name\": \"Balón de fútbol\",\n    \"slug\": \"balon-futbol\",\n    \"description\": \"Tamaño oficial\",\n    \"price\": 25,\n    \"stock\": 30,\n    \"sku\": \"BAL-FUT-007\",\n    \"tags\": [\n      \"fútbol\",\n      \"deporte\"\n    ],\n    \"isActive\": true,\n    \"createdAt\": \"2026-01-10T00:00:00.000Z\",\n    \"images\": [\n      {\n        \"id\": \"p8-1\",\n        \"url\": \"\",\n        \"alt\": \"Balón de fútbol\",\n        \"isPrimary\": true,\n        \"order\": 0\n      }\n    ]\n  },\n  {\n    \"id\": \"p9\",\n    \"categoryId\": \"c4\",\n    \"name\": \"Mancuernas\",\n    \"slug\": \"mancuernas\",\n    \"description\": \"Set de 2 unidades, 5 kg\",\n    \"price\": 45,\n    \"stock\": 20,\n    \"sku\": \"DBL-5KG-008\",\n    \"tags\": [\n      \"pesas\",\n      \"gimnasio\"\n    ],\n    \"isActive\": true,\n    \"createdAt\": \"2026-01-10T00:00:00.000Z\",\n    \"images\": [\n      {\n        \"id\": \"p9-1\",\n        \"url\": \"\",\n        \"alt\": \"Mancuernas\",\n        \"isPrimary\": true,\n        \"order\": 0\n      }\n    ]\n  }\n]",
+          "uuid": "a1b2c3d4-1111-4000-8000-000000000005",
+          "body": "[\n  {\n    \"id\": \"p1\",\n    \"categoryId\": \"c1\",\n    \"name\": \"Teclado mecánico\",\n    \"slug\": \"teclado-mecanico\",\n    \"description\": \"Switch rojo, retroiluminación RGB\",\n    \"price\": 89.99,\n    \"discountPrice\": 79.99,\n    \"stock\": 25,\n    \"sku\": \"KBD-RED-RGB\",\n    \"tags\": [\n      \"teclado\",\n      \"gaming\",\n      \"rgb\"\n    ],\n    \"isActive\": true,\n    \"createdAt\": \"2026-01-10T00:00:00.000Z\",\n    \"images\": [\n      {\n        \"id\": \"p1-1\",\n        \"url\": \"http://localhost:3000/api/mock-images/mock-1.svg\",\n        \"alt\": \"Teclado mecánico vista frontal\",\n        \"isPrimary\": true,\n        \"order\": 0\n      },\n      {\n        \"id\": \"p1-2\",\n        \"url\": \"http://localhost:3000/api/mock-images/mock-2.svg\",\n        \"alt\": \"Teclado mecánico vista lateral\",\n        \"isPrimary\": false,\n        \"order\": 1\n      }\n    ]\n  },\n  {\n    \"id\": \"p2\",\n    \"categoryId\": \"c1\",\n    \"name\": \"Mouse inalámbrico\",\n    \"slug\": \"mouse-inalambrico\",\n    \"description\": \"Batería de 12 meses de duración\",\n    \"price\": 29.99,\n    \"stock\": 40,\n    \"sku\": \"MSE-WRL-001\",\n    \"tags\": [\n      \"mouse\",\n      \"inalámbrico\"\n    ],\n    \"isActive\": true,\n    \"createdAt\": \"2026-01-10T00:00:00.000Z\",\n    \"images\": [\n      {\n        \"id\": \"p2-1\",\n        \"url\": \"http://localhost:3000/api/mock-images/mock-3.svg\",\n        \"alt\": \"Mouse inalámbrico\",\n        \"isPrimary\": true,\n        \"order\": 0\n      }\n    ]\n  },\n  {\n    \"id\": \"p3\",\n    \"categoryId\": \"c1\",\n    \"name\": \"Auriculares\",\n    \"slug\": \"auriculares\",\n    \"description\": \"Cancelación de ruido activa\",\n    \"price\": 59.99,\n    \"discountPrice\": 49.99,\n    \"stock\": 15,\n    \"sku\": \"AUX-ANC-002\",\n    \"tags\": [\n      \"audio\",\n      \"noise cancelling\"\n    ],\n    \"isActive\": true,\n    \"createdAt\": \"2026-01-10T00:00:00.000Z\",\n    \"images\": [\n      {\n        \"id\": \"p3-1\",\n        \"url\": \"http://localhost:3000/api/mock-images/mock-4.svg\",\n        \"alt\": \"Auriculares\",\n        \"isPrimary\": true,\n        \"order\": 0\n      }\n    ]\n  },\n  {\n    \"id\": \"p4\",\n    \"categoryId\": \"c2\",\n    \"name\": \"Lámpara LED\",\n    \"slug\": \"lampara-led\",\n    \"description\": \"Luz cálida regulable\",\n    \"price\": 24.5,\n    \"stock\": 0,\n    \"sku\": \"LMP-LED-003\",\n    \"tags\": [\n      \"iluminación\"\n    ],\n    \"isActive\": true,\n    \"createdAt\": \"2026-01-10T00:00:00.000Z\",\n    \"images\": []\n  },\n  {\n    \"id\": \"p5\",\n    \"categoryId\": \"c2\",\n    \"name\": \"Silla ergonómica\",\n    \"slug\": \"silla-ergonomica\",\n    \"description\": \"Soporte lumbar ajustable\",\n    \"price\": 149,\n    \"stock\": 8,\n    \"sku\": \"CHR-ERG-004\",\n    \"tags\": [\n      \"oficina\",\n      \"confort\"\n    ],\n    \"isActive\": true,\n    \"createdAt\": \"2026-01-10T00:00:00.000Z\",\n    \"images\": [\n      {\n        \"id\": \"p5-1\",\n        \"url\": \"http://localhost:3000/api/mock-images/mock-1.svg\",\n        \"alt\": \"Silla ergonómica\",\n        \"isPrimary\": true,\n        \"order\": 0\n      }\n    ]\n  },\n  {\n    \"id\": \"p6\",\n    \"categoryId\": \"c3\",\n    \"name\": \"Camiseta de algodón\",\n    \"slug\": \"camiseta-algodon\",\n    \"description\": \"Varios colores disponibles\",\n    \"price\": 19.99,\n    \"stock\": 60,\n    \"sku\": \"TSH-CTG-005\",\n    \"tags\": [\n      \"ropa\",\n      \"algodón\"\n    ],\n    \"isActive\": true,\n    \"createdAt\": \"2026-01-10T00:00:00.000Z\",\n    \"images\": [\n      {\n        \"id\": \"p6-1\",\n        \"url\": \"http://localhost:3000/api/mock-images/mock-2.svg\",\n        \"alt\": \"Camiseta de algodón\",\n        \"isPrimary\": true,\n        \"order\": 0\n      }\n    ]\n  },\n  {\n    \"id\": \"p7\",\n    \"categoryId\": \"c3\",\n    \"name\": \"Chaqueta\",\n    \"slug\": \"chaqueta\",\n    \"description\": \"Impermeable y abrigada\",\n    \"price\": 79.9,\n    \"discountPrice\": 69.9,\n    \"stock\": 12,\n    \"sku\": \"JCK-WTR-006\",\n    \"tags\": [\n      \"ropa\",\n      \"abrigo\"\n    ],\n    \"isActive\": true,\n    \"createdAt\": \"2026-01-10T00:00:00.000Z\",\n    \"images\": [\n      {\n        \"id\": \"p7-1\",\n        \"url\": \"http://localhost:3000/api/mock-images/mock-4.svg\",\n        \"alt\": \"Chaqueta\",\n        \"isPrimary\": true,\n        \"order\": 0,\n        \"variants\": [\n          {\n            \"width\": 400,\n            \"url\": \"http://localhost:3000/api/mock-images/mock-4-400.svg\"\n          },\n          {\n            \"width\": 800,\n            \"url\": \"http://localhost:3000/api/mock-images/mock-4-800.svg\"\n          }\n        ]\n      }\n    ]\n  },\n  {\n    \"id\": \"p8\",\n    \"categoryId\": \"c4\",\n    \"name\": \"Balón de fútbol\",\n    \"slug\": \"balon-futbol\",\n    \"description\": \"Tamaño oficial\",\n    \"price\": 25,\n    \"stock\": 30,\n    \"sku\": \"BAL-FUT-007\",\n    \"tags\": [\n      \"fútbol\",\n      \"deporte\"\n    ],\n    \"isActive\": true,\n    \"createdAt\": \"2026-01-10T00:00:00.000Z\",\n    \"images\": [\n      {\n        \"id\": \"p8-1\",\n        \"url\": \"http://localhost:3000/api/mock-images/mock-3.svg\",\n        \"alt\": \"Balón de fútbol\",\n        \"isPrimary\": true,\n        \"order\": 0\n      }\n    ]\n  },\n  {\n    \"id\": \"p9\",\n    \"categoryId\": \"c4\",\n    \"name\": \"Mancuernas\",\n    \"slug\": \"mancuernas\",\n    \"description\": \"Set de 2 unidades, 5 kg\",\n    \"price\": 45,\n    \"stock\": 20,\n    \"sku\": \"DBL-5KG-008\",\n    \"tags\": [\n      \"pesas\",\n      \"gimnasio\"\n    ],\n    \"isActive\": true,\n    \"createdAt\": \"2026-01-10T00:00:00.000Z\",\n    \"images\": [\n      {\n        \"id\": \"p9-1\",\n        \"url\": \"http://localhost:3000/api/mock-images/mock-1.svg\",\n        \"alt\": \"Mancuernas\",\n        \"isPrimary\": true,\n        \"order\": 0\n      }\n    ]\n  }\n]",
           "latency": 0,
           "statusCode": 200,
-          "label": "Active products (copied from src/assets/data/products.json)",
+          "label": "Active products with local mock image URLs (p4 has no images, p7 has srcset variants)",
           "headers": [],
           "bodyType": "INLINE",
           "filePath": "",
@@ -102,14 +102,14 @@
       "streamingInterval": 0
     },
     {
-      "uuid": "a1b2c3d4-1111-4000-8000-000000000004",
+      "uuid": "a1b2c3d4-1111-4000-8000-000000000008",
       "type": "http",
       "documentation": "",
       "method": "get",
       "endpoint": "config",
       "responses": [
         {
-          "uuid": "a1b2c3d4-2222-4000-8000-000000000004",
+          "uuid": "a1b2c3d4-1111-4000-8000-000000000007",
           "body": "{\n  \"whatsapp\": \"521234567890\",\n  \"whatsappDisplay\": \"+52 123 456 7890\",\n  \"instagram\": \"@tu_usuario\",\n  \"telegram\": \"@tu_usuario\"\n}",
           "latency": 0,
           "statusCode": 200,
@@ -133,18 +133,297 @@
       "streamingInterval": 0
     },
     {
-      "uuid": "a1b2c3d4-1111-4000-8000-000000000005",
+      "uuid": "a1b2c3d4-1111-4000-8000-000000000010",
+      "type": "http",
+      "documentation": "",
+      "method": "get",
+      "endpoint": "mock-images/mock-1.svg",
+      "responses": [
+        {
+          "uuid": "a1b2c3d4-1111-4000-8000-000000000009",
+          "body": "",
+          "latency": 0,
+          "statusCode": 200,
+          "label": "Local placeholder image (relative to environment file: assets/mock-1.svg)",
+          "headers": [],
+          "bodyType": "FILE",
+          "filePath": "assets/mock-1.svg",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [],
+          "rulesOperator": "OR",
+          "disableTemplating": true,
+          "fallbackTo404": true,
+          "default": true,
+          "crudKey": "id",
+          "callbacks": []
+        }
+      ],
+      "responseMode": null,
+      "streamingMode": null,
+      "streamingInterval": 0
+    },
+    {
+      "uuid": "a1b2c3d4-1111-4000-8000-000000000012",
+      "type": "http",
+      "documentation": "",
+      "method": "get",
+      "endpoint": "mock-images/mock-2.svg",
+      "responses": [
+        {
+          "uuid": "a1b2c3d4-1111-4000-8000-000000000011",
+          "body": "",
+          "latency": 0,
+          "statusCode": 200,
+          "label": "Local placeholder image (relative to environment file: assets/mock-2.svg)",
+          "headers": [],
+          "bodyType": "FILE",
+          "filePath": "assets/mock-2.svg",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [],
+          "rulesOperator": "OR",
+          "disableTemplating": true,
+          "fallbackTo404": true,
+          "default": true,
+          "crudKey": "id",
+          "callbacks": []
+        }
+      ],
+      "responseMode": null,
+      "streamingMode": null,
+      "streamingInterval": 0
+    },
+    {
+      "uuid": "a1b2c3d4-1111-4000-8000-000000000014",
+      "type": "http",
+      "documentation": "",
+      "method": "get",
+      "endpoint": "mock-images/mock-3.svg",
+      "responses": [
+        {
+          "uuid": "a1b2c3d4-1111-4000-8000-000000000013",
+          "body": "",
+          "latency": 0,
+          "statusCode": 200,
+          "label": "Local placeholder image (relative to environment file: assets/mock-3.svg)",
+          "headers": [],
+          "bodyType": "FILE",
+          "filePath": "assets/mock-3.svg",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [],
+          "rulesOperator": "OR",
+          "disableTemplating": true,
+          "fallbackTo404": true,
+          "default": true,
+          "crudKey": "id",
+          "callbacks": []
+        }
+      ],
+      "responseMode": null,
+      "streamingMode": null,
+      "streamingInterval": 0
+    },
+    {
+      "uuid": "a1b2c3d4-1111-4000-8000-000000000016",
+      "type": "http",
+      "documentation": "",
+      "method": "get",
+      "endpoint": "mock-images/mock-4.svg",
+      "responses": [
+        {
+          "uuid": "a1b2c3d4-1111-4000-8000-000000000015",
+          "body": "",
+          "latency": 0,
+          "statusCode": 200,
+          "label": "Local placeholder image (relative to environment file: assets/mock-4.svg)",
+          "headers": [],
+          "bodyType": "FILE",
+          "filePath": "assets/mock-4.svg",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [],
+          "rulesOperator": "OR",
+          "disableTemplating": true,
+          "fallbackTo404": true,
+          "default": true,
+          "crudKey": "id",
+          "callbacks": []
+        }
+      ],
+      "responseMode": null,
+      "streamingMode": null,
+      "streamingInterval": 0
+    },
+    {
+      "uuid": "a1b2c3d4-1111-4000-8000-000000000018",
+      "type": "http",
+      "documentation": "",
+      "method": "get",
+      "endpoint": "mock-images/mock-4-400.svg",
+      "responses": [
+        {
+          "uuid": "a1b2c3d4-1111-4000-8000-000000000017",
+          "body": "",
+          "latency": 0,
+          "statusCode": 200,
+          "label": "Local placeholder image (relative to environment file: assets/mock-4-400.svg)",
+          "headers": [],
+          "bodyType": "FILE",
+          "filePath": "assets/mock-4-400.svg",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [],
+          "rulesOperator": "OR",
+          "disableTemplating": true,
+          "fallbackTo404": true,
+          "default": true,
+          "crudKey": "id",
+          "callbacks": []
+        }
+      ],
+      "responseMode": null,
+      "streamingMode": null,
+      "streamingInterval": 0
+    },
+    {
+      "uuid": "a1b2c3d4-1111-4000-8000-000000000020",
+      "type": "http",
+      "documentation": "",
+      "method": "get",
+      "endpoint": "mock-images/mock-4-800.svg",
+      "responses": [
+        {
+          "uuid": "a1b2c3d4-1111-4000-8000-000000000019",
+          "body": "",
+          "latency": 0,
+          "statusCode": 200,
+          "label": "Local placeholder image (relative to environment file: assets/mock-4-800.svg)",
+          "headers": [],
+          "bodyType": "FILE",
+          "filePath": "assets/mock-4-800.svg",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [],
+          "rulesOperator": "OR",
+          "disableTemplating": true,
+          "fallbackTo404": true,
+          "default": true,
+          "crudKey": "id",
+          "callbacks": []
+        }
+      ],
+      "responseMode": null,
+      "streamingMode": null,
+      "streamingInterval": 0
+    },
+    {
+      "uuid": "a1b2c3d4-1111-4000-8000-000000000022",
+      "type": "http",
+      "documentation": "",
+      "method": "get",
+      "endpoint": "mock/order/confirm",
+      "responses": [
+        {
+          "uuid": "a1b2c3d4-1111-4000-8000-000000000021",
+          "body": "{{setData 'set' 'mst1' 'status' 'confirmed'}}{\n  \"ok\": true,\n  \"orderStatus\": \"confirmed\"\n}",
+          "latency": 0,
+          "statusCode": 200,
+          "label": "Mock control: set mock order state to confirmed",
+          "headers": [],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [],
+          "rulesOperator": "OR",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": true,
+          "crudKey": "id",
+          "callbacks": []
+        }
+      ],
+      "responseMode": null,
+      "streamingMode": null,
+      "streamingInterval": 0
+    },
+    {
+      "uuid": "a1b2c3d4-1111-4000-8000-000000000024",
+      "type": "http",
+      "documentation": "",
+      "method": "get",
+      "endpoint": "mock/order/cancel",
+      "responses": [
+        {
+          "uuid": "a1b2c3d4-1111-4000-8000-000000000023",
+          "body": "{{setData 'set' 'mst1' 'status' 'cancelled'}}{\n  \"ok\": true,\n  \"orderStatus\": \"cancelled\"\n}",
+          "latency": 0,
+          "statusCode": 200,
+          "label": "Mock control: set mock order state to cancelled",
+          "headers": [],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [],
+          "rulesOperator": "OR",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": true,
+          "crudKey": "id",
+          "callbacks": []
+        }
+      ],
+      "responseMode": null,
+      "streamingMode": null,
+      "streamingInterval": 0
+    },
+    {
+      "uuid": "a1b2c3d4-1111-4000-8000-000000000026",
+      "type": "http",
+      "documentation": "",
+      "method": "get",
+      "endpoint": "mock/order/reset",
+      "responses": [
+        {
+          "uuid": "a1b2c3d4-1111-4000-8000-000000000025",
+          "body": "{{setData 'set' 'mst1' 'status' 'pending'}}{\n  \"ok\": true,\n  \"orderStatus\": \"pending\"\n}",
+          "latency": 0,
+          "statusCode": 200,
+          "label": "Mock control: set mock order state to pending",
+          "headers": [],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [],
+          "rulesOperator": "OR",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": true,
+          "crudKey": "id",
+          "callbacks": []
+        }
+      ],
+      "responseMode": null,
+      "streamingMode": null,
+      "streamingInterval": 0
+    },
+    {
+      "uuid": "a1b2c3d4-1111-4000-8000-000000000028",
       "type": "http",
       "documentation": "",
       "method": "post",
       "endpoint": "orders",
       "responses": [
         {
-          "uuid": "a1b2c3d4-2222-4000-8000-000000000005",
-          "body": "{\n  \"id\": \"mock-order-1\",\n  \"code\": \"CAR-MOCK1\",\n  \"customerName\": \"{{body 'customerName' 'Cliente web'}}\",\n  \"customerPhone\": \"{{body 'customerPhone' ''}}\",\n  \"items\": {{{body 'items' '[]'}}},\n  \"status\": \"pending\",\n  \"source\": \"web\",\n  \"total\": 0,\n  \"paymentStatus\": \"not_applicable\",\n  \"amountPaid\": 0,\n  \"payments\": [],\n  \"createdAt\": \"2026-01-10T00:00:00.000Z\"\n}",
+          "uuid": "a1b2c3d4-1111-4000-8000-000000000027",
+          "body": "{{setData 'set' 'mst1' 'status' 'pending'}}{\n  \"id\": \"mock-order-1\",\n  \"code\": \"CAR-MOCK1\",\n  \"customerName\": \"{{body 'customerName' 'Cliente web'}}\",\n  \"customerPhone\": \"{{body 'customerPhone' ''}}\",\n  \"items\": {{{body 'items' '[]'}}},\n  \"status\": \"pending\",\n  \"source\": \"web\",\n  \"total\": 0,\n  \"paymentStatus\": \"not_applicable\",\n  \"amountPaid\": 0,\n  \"payments\": [],\n  \"createdAt\": \"2026-01-10T00:00:00.000Z\"\n}",
           "latency": 0,
           "statusCode": 201,
-          "label": "Create order (fixed code CAR-MOCK1, always pending)",
+          "label": "Create order (code CAR-MOCK1, resets mock state to pending)",
           "headers": [],
           "bodyType": "INLINE",
           "filePath": "",
@@ -164,18 +443,99 @@
       "streamingInterval": 0
     },
     {
-      "uuid": "a1b2c3d4-1111-4000-8000-000000000006",
+      "uuid": "a1b2c3d4-1111-4000-8000-000000000033",
       "type": "http",
       "documentation": "",
       "method": "get",
       "endpoint": "orders/:code/status",
       "responses": [
         {
-          "uuid": "a1b2c3d4-2222-4000-8000-000000000006",
-          "body": "{\n  \"code\": \"{{urlParam 'code'}}\",\n  \"status\": \"pending\"\n}",
+          "uuid": "a1b2c3d4-1111-4000-8000-000000000029",
+          "body": "{\n  \"code\": \"{{urlParam 'code'}}\",\n  \"status\": \"confirmed\",\n  \"confirmedAt\": \"2026-01-10T00:00:00.000Z\"\n}",
           "latency": 0,
           "statusCode": 200,
-          "label": "Order status by code (always pending)",
+          "label": "Confirmed order by code prefix (CAR-CONF*)",
+          "headers": [],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [
+            {
+              "target": "params",
+              "modifier": "code",
+              "value": "^CAR-CONF",
+              "invert": false,
+              "operator": "regex"
+            }
+          ],
+          "rulesOperator": "OR",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": false,
+          "crudKey": "id",
+          "callbacks": []
+        },
+        {
+          "uuid": "a1b2c3d4-1111-4000-8000-000000000030",
+          "body": "{\n  \"code\": \"{{urlParam 'code'}}\",\n  \"status\": \"cancelled\"\n}",
+          "latency": 0,
+          "statusCode": 200,
+          "label": "Cancelled order by code prefix (CAR-CANC*)",
+          "headers": [],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [
+            {
+              "target": "params",
+              "modifier": "code",
+              "value": "^CAR-CANC",
+              "invert": false,
+              "operator": "regex"
+            }
+          ],
+          "rulesOperator": "OR",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": false,
+          "crudKey": "id",
+          "callbacks": []
+        },
+        {
+          "uuid": "a1b2c3d4-1111-4000-8000-000000000031",
+          "body": "{\n  \"error\": \"Orden no encontrada\"\n}",
+          "latency": 0,
+          "statusCode": 404,
+          "label": "Order not found by code prefix (CAR-404*)",
+          "headers": [],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [
+            {
+              "target": "params",
+              "modifier": "code",
+              "value": "^CAR-404",
+              "invert": false,
+              "operator": "regex"
+            }
+          ],
+          "rulesOperator": "OR",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": false,
+          "crudKey": "id",
+          "callbacks": []
+        },
+        {
+          "uuid": "a1b2c3d4-1111-4000-8000-000000000032",
+          "body": "{{#switch (dataRaw 'mst1' 'status')}}\n{{#case 'confirmed'}}{\n  \"code\": \"{{urlParam 'code'}}\",\n  \"status\": \"confirmed\",\n  \"confirmedAt\": \"2026-01-10T00:00:00.000Z\"\n}{{/case}}\n{{#case 'cancelled'}}{\n  \"code\": \"{{urlParam 'code'}}\",\n  \"status\": \"cancelled\"\n}{{/case}}\n{{#default}}{\n  \"code\": \"{{urlParam 'code'}}\",\n  \"status\": \"pending\"\n}{{/default}}\n{{/switch}}",
+          "latency": 0,
+          "statusCode": 200,
+          "label": "Order status from mock state bucket (default pending; controlled by /api/mock/order/*)",
           "headers": [],
           "bodyType": "INLINE",
           "filePath": "",
@@ -195,14 +555,14 @@
       "streamingInterval": 0
     },
     {
-      "uuid": "a1b2c3d4-1111-4000-8000-000000000007",
+      "uuid": "a1b2c3d4-1111-4000-8000-000000000035",
       "type": "http",
       "documentation": "",
       "method": "patch",
       "endpoint": "orders/:code/items",
       "responses": [
         {
-          "uuid": "a1b2c3d4-2222-4000-8000-000000000007",
+          "uuid": "a1b2c3d4-1111-4000-8000-000000000034",
           "body": "{\n  \"id\": \"mock-order-1\",\n  \"code\": \"{{urlParam 'code'}}\",\n  \"customerName\": \"Cliente web\",\n  \"items\": {{{body 'items' '[]'}}},\n  \"status\": \"pending\",\n  \"source\": \"web\",\n  \"total\": 0,\n  \"paymentStatus\": \"not_applicable\",\n  \"amountPaid\": 0,\n  \"payments\": [],\n  \"createdAt\": \"2026-01-10T00:00:00.000Z\"\n}",
           "latency": 0,
           "statusCode": 200,
@@ -229,15 +589,7 @@
   "rootChildren": [
     {
       "type": "route",
-      "uuid": "a1b2c3d4-1111-4000-8000-000000000001"
-    },
-    {
-      "type": "route",
       "uuid": "a1b2c3d4-1111-4000-8000-000000000002"
-    },
-    {
-      "type": "route",
-      "uuid": "a1b2c3d4-1111-4000-8000-000000000003"
     },
     {
       "type": "route",
@@ -245,15 +597,59 @@
     },
     {
       "type": "route",
-      "uuid": "a1b2c3d4-1111-4000-8000-000000000005"
-    },
-    {
-      "type": "route",
       "uuid": "a1b2c3d4-1111-4000-8000-000000000006"
     },
     {
       "type": "route",
-      "uuid": "a1b2c3d4-1111-4000-8000-000000000007"
+      "uuid": "a1b2c3d4-1111-4000-8000-000000000008"
+    },
+    {
+      "type": "route",
+      "uuid": "a1b2c3d4-1111-4000-8000-000000000010"
+    },
+    {
+      "type": "route",
+      "uuid": "a1b2c3d4-1111-4000-8000-000000000012"
+    },
+    {
+      "type": "route",
+      "uuid": "a1b2c3d4-1111-4000-8000-000000000014"
+    },
+    {
+      "type": "route",
+      "uuid": "a1b2c3d4-1111-4000-8000-000000000016"
+    },
+    {
+      "type": "route",
+      "uuid": "a1b2c3d4-1111-4000-8000-000000000018"
+    },
+    {
+      "type": "route",
+      "uuid": "a1b2c3d4-1111-4000-8000-000000000020"
+    },
+    {
+      "type": "route",
+      "uuid": "a1b2c3d4-1111-4000-8000-000000000022"
+    },
+    {
+      "type": "route",
+      "uuid": "a1b2c3d4-1111-4000-8000-000000000024"
+    },
+    {
+      "type": "route",
+      "uuid": "a1b2c3d4-1111-4000-8000-000000000026"
+    },
+    {
+      "type": "route",
+      "uuid": "a1b2c3d4-1111-4000-8000-000000000028"
+    },
+    {
+      "type": "route",
+      "uuid": "a1b2c3d4-1111-4000-8000-000000000033"
+    },
+    {
+      "type": "route",
+      "uuid": "a1b2c3d4-1111-4000-8000-000000000035"
     }
   ],
   "proxyMode": false,
@@ -299,6 +695,14 @@
       "value": ""
     }
   ],
-  "data": [],
+  "data": [
+    {
+      "uuid": "a1b2c3d4-1111-4000-8000-000000000036",
+      "id": "mst1",
+      "name": "Mock Order State",
+      "documentation": "Silent mock order status bucket. Flipped by GET /api/mock/order/confirm|cancel|reset.",
+      "value": "{\n  \"status\": \"pending\"\n}"
+    }
+  ],
   "callbacks": []
 }
