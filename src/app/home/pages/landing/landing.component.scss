@@ -2,15 +2,57 @@
 @use 'styles/animations' as a;
 
 .landing {
+  position: relative;
+  overflow: hidden;
   padding-bottom: v.$space-6;
 }
 
-.landing__cover {
-  height: 170px;
+.landing__backdrop {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 180px;
+  z-index: 0;
   background: v.$gradient-hero;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(v.$color-bg, 0.4) 0%, rgba(v.$color-bg, 0.82) 60%, v.$color-bg 100%);
+  }
+}
+
+.landing__mosaic {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transform: scale(1.08);
+    -webkit-mask-image: radial-gradient(ellipse at center, #000 55%, transparent 96%);
+    mask-image: radial-gradient(ellipse at center, #000 55%, transparent 96%);
+    animation: fade-in 700ms a.$ease-out both;
+
+    @for $i from 1 through 10 {
+      &:nth-child(#{$i}) {
+        animation-delay: #{($i - 1) * 80}ms;
+      }
+    }
+  }
 }
 
 .landing__content {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -111,16 +153,29 @@
 }
 
 @media (min-width: 768px) {
-  .landing__cover {
-    height: 210px;
+  .landing {
+    min-height: calc(100vh - 2.75rem);
+    display: flex;
+    align-items: center;
+  }
+
+  .landing__backdrop {
+    height: 100%;
+
+    &::after {
+      background: linear-gradient(120deg, rgba(v.$color-bg, 0.94) 0%, rgba(v.$color-bg, 0.86) 50%, rgba(v.$color-surface-muted, 0.8) 100%);
+    }
   }
 
   .landing__content {
+    width: 100%;
+    margin-top: 0;
+    padding-top: v.$space-6;
+    padding-bottom: v.$space-6;
     flex-direction: row;
-    align-items: flex-end;
+    align-items: center;
     justify-content: space-between;
     gap: 2rem;
-    margin-top: -64px;
   }
 
   .landing__profile {
@@ -132,11 +187,16 @@
     max-width: none;
     width: 340px;
     flex: 0 0 340px;
-    padding-bottom: v.$space-2;
+    padding-bottom: 0;
   }
 }
 
 @include a.reduce-motion {
+  .landing__mosaic img {
+    animation: none;
+    opacity: 1;
+  }
+
   .landing__button {
     transition: none;
 
