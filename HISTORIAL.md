@@ -21,6 +21,11 @@ Este archivo es el historial oficial del proyecto. Todo cambio que se realice so
 
 ## Historial
 
+### 2026-12-18 — feat(ui): links reales de WhatsApp y TikTok + botón de Instagram en el inicio
+- **Descripción**: Se reemplazan los links placeholder de la landing por los reales y se agrega un cuarto botón: **Canal de WhatsApp** (`https://whatsapp.com/channel/0029Vb8utew9xVJlpGneTR2j`), **TikTok** (`https://www.tiktok.com/@lessencedecerise`), **Instagram** (`https://www.instagram.com/lessencedecerise`) y **Catálogo** (`/catalog`), en ese orden. Los tres sociales abren en pestaña nueva con `rel="noopener noreferrer"`. Se usan URLs canónicas sin los parámetros de tracking (`_r`, `_t`, `dmpr`) que traían los links compartidos.
+- **Archivos**: `src/app/home/pages/landing/landing.component.{ts,html,spec.ts}`, `README.md`, `docs/ARCHITECTURE.md`
+- **Decisión clave**: Links siguen hardcodeados en el front por decisión previa (sin campos de backend); se limpian los parámetros de tracking y el botón Catálogo queda al final. Verificado: `ng test` 320/320 SUCCESS, `ng build` OK (warning preexistente) y navegador.
+
 ### 2026-12-18 — feat(ui): línea de ubicación en el inicio, conservando el tagline
 - **Descripción**: La landing (`LandingComponent`) conserva su tagline **"Descubre nuestra colección exclusiva"** y agrega debajo una línea aparte: **"Somos una tienda online ubicada en Maracaibo ❤️"** (`.landing__location`).
 - **Archivos**: `src/app/home/pages/landing/landing.component.{html,scss,spec.ts}`

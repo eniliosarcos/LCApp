@@ -14,7 +14,7 @@ Catálogo público de una tienda artesanal con carrito persistente y compra por 
 
 ## Funcionalidades
 
-- **Inicio tipo link-in-bio + catálogo por categorías**: el inicio (`/`) ofrece accesos al Canal de WhatsApp, TikTok y al catálogo; el catálogo (`/catalog`) lista por categorías → detalle con galería, descuentos y stock (datos desde la API).
+- **Inicio tipo link-in-bio + catálogo por categorías**: el inicio (`/`) ofrece accesos al Canal de WhatsApp, TikTok, Instagram y al catálogo; el catálogo (`/catalog`) lista por categorías → detalle con galería, descuentos y stock (datos desde la API).
 - **Carrito persistente**: entidad con código en `localStorage`; resumen con subtotal, envío gratis y botones de contacto con mensaje prefabricado. Al contactar, el pedido se registra en el backend y se usa el código real (`CAR-XXXXX`).
 - **Panel admin** (`/admin`) y **login** (`/login`): accesibles por URL para el dueño, ocultos al cliente. Autenticación con JWT contra el backend.
 - **Gestión de pedidos**: el admin lista pedidos, ve estadísticas, confirma (valida y descuenta stock) o cancela.
