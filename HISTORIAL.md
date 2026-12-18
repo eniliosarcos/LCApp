@@ -21,6 +21,11 @@ Este archivo es el historial oficial del proyecto. Todo cambio que se realice so
 
 ## Historial
 
+### 2026-12-18 — feat(ui): línea de ubicación en el inicio, conservando el tagline
+- **Descripción**: La landing (`LandingComponent`) conserva su tagline **"Descubre nuestra colección exclusiva"** y agrega debajo una línea aparte: **"Somos una tienda online ubicada en Maracaibo ❤️"** (`.landing__location`).
+- **Archivos**: `src/app/home/pages/landing/landing.component.{html,scss,spec.ts}`
+- **Decisión clave**: Se pidió sumar la ubicación al subtítulo sin borrar la descripción anterior, por eso van dos líneas separadas. Verificado: `ng test` 320/320 SUCCESS y `ng build` OK (warning preexistente de budget).
+
 ### 2026-12-18 — feat(ui): inicio tipo link-in-bio con Canal de WhatsApp, TikTok y acceso al catálogo
 - **Descripción**: El inicio (`/`) pasa a ser una landing tipo link-in-bio (`LandingComponent`, en `HomeModule`): portada con gradiente, logo circular, título "L'Essence de Cerise" + tagline, y tres botones en píldora: **Canal de WhatsApp** y **TikTok** (links externos en pestaña nueva; URLs hardcodeadas por ahora como `WHATSAPP_CHANNEL_URL` y `TIKTOK_PROFILE_URL` en `landing.component.ts`, a la espera de los links reales que pasará el usuario) y **Catálogo** (`routerLink="/catalog"`). El catálogo ahora vive en `/catalog` y `/catalog/:categoryId` con el mismo `HomeComponent` (se le quitó el hero); en el catálogo se agrega un botón **Volver al inicio** (`routerLink="/"`) al lado izquierdo del buscador (visible siempre, también en carga/error/vacío) para regresar a la landing; el chip "Todos" de la cinta navega a `/catalog` y el enlace "Ver catálogo" del carrito vacío también. En escritorio (≥768px) la landing se adapta a dos columnas (perfil a la izquierda, botones en columna de 340px a la derecha) en lugar de apilar píldoras a ancho completo. Sin cambios de backend: los links quedan fijos en el front por decisión del usuario.
 - **Archivos**: `src/app/home/pages/landing/landing.component.{ts,html,scss,spec.ts}` (nuevo), `src/app/home/home-routing.module.ts`, `src/app/home/home.module.ts`, `src/app/home/pages/home/home.component.{html,scss,spec.ts}`, `src/app/shared/components/category-strip/category-strip.component.ts` (+spec), `src/app/cart/pages/cart-view/cart-view.component.html`, `README.md`, `docs/ARCHITECTURE.md`

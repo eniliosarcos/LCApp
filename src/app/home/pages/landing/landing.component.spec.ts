@@ -15,10 +15,11 @@ describe('LandingComponent', () => {
     fixture.detectChanges();
   });
 
-  it('muestra la marca y el tagline', () => {
+  it('muestra la marca, el tagline y la ubicación', () => {
     const text = fixture.nativeElement.textContent;
     expect(text).toContain("L'Essence de Cerise");
     expect(text).toContain('Descubre nuestra colección exclusiva');
+    expect(text).toContain('Somos una tienda online ubicada en Maracaibo ❤️');
   });
 
   it('muestra los 3 accesos: canal de WhatsApp, TikTok y catálogo', () => {

@@ -59,6 +59,12 @@
   font-style: italic;
 }
 
+.landing__location {
+  margin: 0;
+  color: v.$color-text-muted;
+  font-size: 0.95rem;
+}
+
 .landing__actions {
   width: 100%;
   max-width: 340px;
