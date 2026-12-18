@@ -1,16 +1,15 @@
 <section class="home">
-  <div class="hero">
-    <div class="container">
-      <h1 class="hero-title">L'Essence de Cerise</h1>
-      <p class="hero-subtitle">Descubre nuestra colección exclusiva</p>
-    </div>
-  </div>
-
   <app-category-strip></app-category-strip>
 
   <div class="container home-content">
-    <div class="search-bar" *ngIf="!loading && !error && products.length">
-      <input type="text" placeholder="Buscar producto…" [(ngModel)]="searchTerm">
+    <div class="search-bar">
+      <a class="back-link" routerLink="/" aria-label="Volver al inicio" title="Volver al inicio">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+          <path d="M19 12H5" />
+          <path d="m12 19-7-7 7-7" />
+        </svg>
+      </a>
+      <input *ngIf="!loading && !error && products.length" type="text" placeholder="Buscar producto…" [(ngModel)]="searchTerm">
     </div>
 
     <app-breadcrumbs *ngIf="isCatalogView" [items]="breadcrumbItems"></app-breadcrumbs>

@@ -78,7 +78,7 @@ export class CategoryStripComponent implements OnInit, AfterViewChecked, OnDestr
     }
     this.selectedCategoryId = categoryId;
     this.scrollToActive();
-    this.router.navigate(categoryId ? ['/catalog', categoryId] : ['/']);
+    this.router.navigate(categoryId ? ['/catalog', categoryId] : ['/catalog']);
   }
 
   private scrollToPageTop(): void {

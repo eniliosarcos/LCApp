@@ -1,39 +1,47 @@
 @use 'styles/variables' as v;
 @use 'styles/animations' as a;
 
-.hero {
-  background: v.$gradient-hero;
-  text-align: center;
-  padding: 2rem 0;
-  margin-bottom: 0;
-
-  .hero-title {
-    color: v.$color-primary;
-    font-family: v.$font-heading;
-    font-size: 2rem;
-    margin: 0 0 0.25rem;
-    animation: slide-up a.$duration-slow a.$ease-out both;
-  }
-
-  .hero-subtitle {
-    color: v.$color-text-muted;
-    font-style: italic;
-    margin: 0 0 v.$space-4;
-    animation: slide-up a.$duration-slow a.$ease-out 150ms both;
-  }
-}
-
 .search-bar {
   position: sticky;
   top: 5.5rem;
   z-index: 15;
-  margin-bottom: v.$space-4;
+  display: flex;
+  align-items: center;
+  gap: v.$space-2;
+  max-width: 528px;
+  margin: 0 auto v.$space-4;
+
+  .back-link {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 1px solid v.$color-border;
+    border-radius: v.$radius-sm;
+    background: v.$color-surface;
+    color: v.$color-primary;
+    text-decoration: none;
+    transition:
+      background-color a.$duration-fast a.$ease-out,
+      color a.$duration-fast a.$ease-out;
+
+    &:hover {
+      background: v.$color-primary;
+      color: v.$color-surface;
+    }
+
+    &:focus-visible {
+      outline: 2px solid v.$color-primary;
+      outline-offset: 1px;
+    }
+  }
 
   input {
+    flex: 1 1 auto;
+    min-width: 0;
     width: 100%;
-    max-width: 480px;
-    margin: 0 auto;
-    display: block;
     padding: v.$space-3 v.$space-4;
     border: 1px solid v.$color-border;
     border-radius: v.$radius-sm;
@@ -91,12 +99,6 @@
 }
 
 @include a.reduce-motion {
-  .hero-title,
-  .hero-subtitle {
-    animation: none;
-    opacity: 1;
-  }
-
   .grid app-product-card {
     animation: none;
     opacity: 1;

@@ -64,6 +64,6 @@ describe('CategoryStripComponent', () => {
     fixture.detectChanges();
 
     expect(scrollToSpy).toHaveBeenCalledWith({ top: 0, behavior: 'smooth' });
-    expect(router.navigate).toHaveBeenCalledWith(['/']);
+    expect(router.navigate).toHaveBeenCalledWith(['/catalog']);
   });
 });

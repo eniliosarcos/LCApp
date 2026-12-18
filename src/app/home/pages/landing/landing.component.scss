@@ -1,0 +1,141 @@
+@use 'styles/variables' as v;
+@use 'styles/animations' as a;
+
+.landing {
+  padding-bottom: v.$space-6;
+}
+
+.landing__cover {
+  height: 170px;
+  background: v.$gradient-hero;
+}
+
+.landing__content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: v.$space-6;
+  margin-top: -56px;
+  padding-top: 0;
+}
+
+.landing__profile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: v.$space-2;
+}
+
+.landing__avatar {
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  background: v.$color-surface;
+  border: 3px solid v.$color-surface;
+  box-shadow: v.$shadow-card;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+
+  img {
+    width: 86%;
+    height: 86%;
+    object-fit: contain;
+    display: block;
+  }
+}
+
+.landing__title {
+  margin: v.$space-3 0 0;
+  font-family: v.$font-heading;
+  font-size: clamp(1.9rem, 5vw, 2.6rem);
+  color: v.$color-primary;
+}
+
+.landing__tagline {
+  margin: 0;
+  color: v.$color-text-muted;
+  font-style: italic;
+}
+
+.landing__actions {
+  width: 100%;
+  max-width: 340px;
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-4;
+}
+
+.landing__button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: v.$space-3;
+  min-height: 3.5rem;
+  padding: v.$space-4 v.$space-6;
+  border-radius: v.$radius-full;
+  background: v.$color-primary;
+  color: v.$color-surface;
+  font-family: v.$font-body;
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-decoration: none;
+  box-shadow: v.$shadow-card;
+  transition:
+    background-color a.$duration-fast a.$ease-out,
+    transform a.$duration-fast a.$ease-out,
+    box-shadow a.$duration-fast a.$ease-out;
+
+  svg {
+    flex: 0 0 auto;
+  }
+
+  &:hover {
+    background: v.$color-primary-hover;
+    box-shadow: v.$shadow-card-hover;
+    transform: translateY(-1px);
+  }
+
+  &:focus-visible {
+    outline: 3px solid v.$color-gold;
+    outline-offset: 2px;
+  }
+}
+
+@media (min-width: 768px) {
+  .landing__cover {
+    height: 210px;
+  }
+
+  .landing__content {
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 2rem;
+    margin-top: -64px;
+  }
+
+  .landing__profile {
+    align-items: flex-start;
+    text-align: left;
+  }
+
+  .landing__actions {
+    max-width: none;
+    width: 340px;
+    flex: 0 0 340px;
+    padding-bottom: v.$space-2;
+  }
+}
+
+@include a.reduce-motion {
+  .landing__button {
+    transition: none;
+
+    &:hover {
+      transform: none;
+    }
+  }
+}
