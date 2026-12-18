@@ -61,6 +61,42 @@ ng build --configuration production   # output en dist/
 
 > En Cloudflare Pages, el build se ejecuta automáticamente vía `scripts/cloudflare-build.sh` que inyecta `environment.prod.ts` desde variables de entorno.
 
+### 3. Pruebas locales sin internet (Mockoon, opcional)
+
+Para probar el frontend sin backend, sin MongoDB Atlas y sin Cloudflare R2 se incluye un entorno Mockoon en `mockoon/catalog-public.json` que responde la API pública en `http://localhost:3000/api`.
+
+1. Abrir `mockoon/catalog-public.json` con Mockoon Desktop y arrancar el entorno (botón ▶).
+2. Asegurarse de que el backend local **no** esté corriendo (Mockoon ocupa el mismo puerto 3000).
+3. `ng serve` normal: `src/environments/environment.ts` ya apunta a `http://localhost:3000/api`, no hay que cambiar código.
+
+Qué replica (solo flujo cliente; el panel admin **no** está mockeado):
+
+| Endpoint | Comportamiento en el mock |
+|---|---|
+| `GET /api/health` | `{ status: 'ok' }` |
+| `GET /api/categories` | Datos de `src/assets/data/categories.json` |
+| `GET /api/products` | Datos de `src/assets/data/products.json` con URLs de imágenes locales `/api/mock-images/*.svg`. Casos especiales: `p4` sin imágenes (avatar de letra en la tarjeta, fallback `LC` en el detalle) y `p7` con `variants` 400/800 (ejercita `srcset` en tarjeta y galería) |
+| `GET /api/mock-images/*.svg` | Imágenes placeholder locales (archivos en `mockoon/assets/`, servidos por Mockoon; sin internet ni R2) |
+| `GET /api/config` | Datos de contacto dummy (mismos defaults que `Config`) |
+| `GET /api/mock/order/confirm` | Control del mock: pone el estado de la orden simulada en `confirmed` |
+| `GET /api/mock/order/cancel` | Control del mock: lo pone en `cancelled` |
+| `GET /api/mock/order/reset` | Control del mock: lo vuelve a `pending` |
+| `POST /api/orders` | Orden con código fijo `CAR-MOCK1`, `status: 'pending'`, eco de los items enviados; resetea el estado del mock a `pending` |
+| `GET /api/orders/:code/status` | Devuelve el estado del mock (`pending`/`confirmed`/`cancelled`). Por prefijo del código además: `CAR-CONF*` → `confirmed` (con `confirmedAt`), `CAR-CANC*` → `cancelled`, `CAR-404*` → 404 `Orden no encontrada` |
+| `PATCH /api/orders/:code/items` | Eco de los items enviados, `status: 'pending'` |
+
+Notas: Mockoon responde automáticamente los preflight `OPTIONS` (CORS) y las rutas usan el prefijo `/api`. El estado de la orden simulada vive en memoria (data bucket) y vuelve a `pending` al reiniciar Mockoon o al crear una orden nueva.
+
+Cómo probar los estados de orden (flujo real, sin recargar la página):
+
+1. En `/cart` con productos, tocar un canal de contacto: se registra la orden `CAR-MOCK1` (queda `pending`) y se abre el canal (podés volver a la pestaña del carrito).
+2. En otra pestaña (o con curl) abrir `http://localhost:3000/api/mock/order/confirm` (o `/api/mock/order/cancel`, `/api/mock/order/reset`).
+3. De vuelta en el carrito, tocar otro canal de contacto: se re-consulta el estado y aparece el modal de compra confirmada, pedido cancelado o pedido no encontrado.
+
+> No recargues `/cart` con F5 cuando la orden esté `confirmed`/`cancelled`: `AppComponent.syncCartWithOrderStatus()` limpia el carrito al arrancar y no llegás a ver el modal (comportamiento real de la app, no del mock).
+
+El único request externo del front es la hoja de Google Fonts en `src/index.html` (decorativa; si se quiere 100% offline, el navegador cae a la fuente del sistema).
+
 ## Configuración y secretos
 
 ### Frontend — `src/environments/`
