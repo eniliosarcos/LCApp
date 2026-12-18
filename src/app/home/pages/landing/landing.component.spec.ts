@@ -53,6 +53,16 @@ describe('LandingComponent', () => {
     createComponent();
   });
 
+  it('usa el logo2 sin título incrustado como avatar y muestra el título visible afuera', () => {
+    const logo: HTMLImageElement = fixture.nativeElement.querySelector('.landing__avatar img');
+    expect(logo).toBeTruthy();
+    expect(logo.getAttribute('src')).toBe('assets/images/logo2.webp');
+    expect(logo.getAttribute('alt')).toBe("L'Essence de Cerise");
+    const title: HTMLElement = fixture.nativeElement.querySelector('h1.landing__title');
+    expect(title?.textContent).toBe("L'Essence de Cerise");
+    expect(fixture.nativeElement.querySelector('.landing__sr-only')).toBeNull();
+  });
+
   it('muestra la marca, el tagline y la ubicación', () => {
     const text = fixture.nativeElement.textContent;
     expect(text).toContain("L'Essence de Cerise");

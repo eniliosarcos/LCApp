@@ -69,20 +69,23 @@
 }
 
 .landing__avatar {
-  width: 112px;
-  height: 112px;
+  width: 160px;
+  height: 160px;
   border-radius: 50%;
   background: v.$color-surface;
-  border: 3px solid v.$color-surface;
-  box-shadow: v.$shadow-card;
+  border: 4px solid v.$color-surface;
+  box-shadow:
+    0 0 0 3px v.$color-gold,
+    0 12px 30px rgba(139, 34, 82, 0.3),
+    0 0 36px rgba(201, 169, 110, 0.4);
   overflow: hidden;
   display: grid;
   place-items: center;
 
   img {
-    width: 86%;
-    height: 86%;
-    object-fit: contain;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
     display: block;
   }
 }
