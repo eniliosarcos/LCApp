@@ -7,14 +7,13 @@
       #track
       class="carousel__track"
       (scroll)="onTrackScroll()">
-      <div class="carousel__slide" *ngFor="let img of images; let i = index">
+      <div class="carousel__slide" *ngFor="let img of images">
         <img
           [src]="img.url"
           [srcset]="getSrcset(img)"
           [sizes]="sizes"
           [alt]="img.alt"
-          [attr.fetchpriority]="i === 0 ? 'high' : null"
-          [loading]="i === 0 ? 'eager' : 'lazy'"
+          loading="lazy"
           decoding="async">
       </div>
     </div>
@@ -40,7 +39,7 @@
       [srcset]="getSrcset(images[0])"
       [sizes]="sizes"
       [alt]="images[0].alt"
-      fetchpriority="high"
+      loading="lazy"
       decoding="async">
   </ng-container>
 </ng-template>

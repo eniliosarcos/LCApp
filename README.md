@@ -14,7 +14,7 @@ Catálogo público de una tienda artesanal con carrito persistente y compra por 
 
 ## Funcionalidades
 
-- **Catálogo por categorías**: home → categorías → productos → detalle con galería, descuentos y stock (datos desde la API).
+- **Inicio tipo link-in-bio + catálogo por categorías**: el inicio (`/`) ofrece accesos al Canal de WhatsApp, TikTok, Instagram y al catálogo; el catálogo (`/catalog`) lista por categorías → detalle con galería, descuentos y stock (datos desde la API).
 - **Carrito persistente**: entidad con código en `localStorage`; resumen con subtotal, envío gratis y botones de contacto con mensaje prefabricado. Al contactar, el pedido se registra en el backend y se usa el código real (`CAR-XXXXX`).
 - **Panel admin** (`/admin`) y **login** (`/login`): accesibles por URL para el dueño, ocultos al cliente. Autenticación con JWT contra el backend.
 - **Gestión de pedidos**: el admin lista pedidos, ve estadísticas, confirma (valida y descuenta stock) o cancela.
@@ -131,8 +131,8 @@ src/app/
     models/     # ProductImageVariant, ProductImage, etc.
     services/   # image.service.ts (upload multipart a /api/images)
   shared/       # header, breadcrumbs, product-card, product-image-carousel (SharedModule)
-  home/         # categorías (home)
-  catalog/      # listado y detalle de producto
+  home/         # landing (inicio link-in-bio) y catálogo (HomeComponent en /catalog)
+  catalog/      # detalle de producto
   cart/         # carrito, cart-item, cart-summary (registra orden al contactar)
   auth/         # login
   admin/        # dashboard + configuración de contacto (protegido por AuthGuard + JWT)

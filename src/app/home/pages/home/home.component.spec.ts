@@ -2,6 +2,7 @@ import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
+import { RouterTestingModule } from '@angular/router/testing';
 import { of, throwError } from 'rxjs';
 import { Product } from '../../../core/models/product.model';
 import { CatalogService } from '../../../core/services/catalog.service';
@@ -41,7 +42,7 @@ describe('HomeComponent', () => {
 
     await TestBed.configureTestingModule({
       declarations: [HomeComponent],
-      imports: [FormsModule],
+      imports: [FormsModule, RouterTestingModule],
       schemas: [NO_ERRORS_SCHEMA],
       providers: [
         { provide: CatalogService, useValue: catalogService },
@@ -89,6 +90,13 @@ describe('HomeComponent', () => {
 
     expect(component.error).toBeTrue();
     expect(fixture.nativeElement.textContent).toContain('No se pudieron cargar los productos');
+  });
+
+  it('muestra el botón para volver al inicio junto al buscador', () => {
+    const back: HTMLAnchorElement = fixture.nativeElement.querySelector('.search-bar a.back-link');
+    expect(back).toBeTruthy();
+    expect(back.getAttribute('aria-label')).toBe('Volver al inicio');
+    expect(back.getAttribute('href')).toBe('/');
   });
 
   describe('búsqueda', () => {

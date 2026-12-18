@@ -1,7 +1,7 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable, throwError } from 'rxjs';
-import { catchError, map, shareReplay } from 'rxjs/operators';
+import { catchError, map, shareReplay, tap } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 import { Category } from '../models/category.model';
 import { Product, ProductPayload } from '../models/product.model';
@@ -17,14 +17,23 @@ const DEFAULT_ERROR = 'No se pudo completar la operación. Intenta de nuevo.';
 @Injectable({ providedIn: 'root' })
 export class CatalogService {
   private readonly apiUrl = environment.apiUrl;
+  private categories$?: Observable<Category[]>;
+  private products$?: Observable<Product[]>;
 
   constructor(private readonly http: HttpClient) {}
 
   getCategories(): Observable<Category[]> {
-    return this.http.get<Category[]>(`${this.apiUrl}/categories`).pipe(
-      catchError(this.handleError),
-      shareReplay(1)
-    );
+    if (!this.categories$) {
+      this.categories$ = this.http.get<Category[]>(`${this.apiUrl}/categories`).pipe(
+        catchError(this.handleError),
+        catchError(error => {
+          this.categories$ = undefined;
+          return throwError(() => error);
+        }),
+        shareReplay(1)
+      );
+    }
+    return this.categories$;
   }
 
   getCategoryById(categoryId: string): Observable<Category | undefined> {
@@ -40,10 +49,17 @@ export class CatalogService {
   }
 
   getProducts(): Observable<Product[]> {
-    return this.http.get<Product[]>(`${this.apiUrl}/products`).pipe(
-      catchError(this.handleError),
-      shareReplay(1)
-    );
+    if (!this.products$) {
+      this.products$ = this.http.get<Product[]>(`${this.apiUrl}/products`).pipe(
+        catchError(this.handleError),
+        catchError(error => {
+          this.products$ = undefined;
+          return throwError(() => error);
+        }),
+        shareReplay(1)
+      );
+    }
+    return this.products$;
   }
 
   getProductById(productId: string): Observable<Product | undefined> {
@@ -63,23 +79,46 @@ export class CatalogService {
   }
 
   createProduct(payload: ProductPayload): Observable<Product> {
-    return this.http.post<Product>(`${this.apiUrl}/products`, payload).pipe(catchError(this.handleError));
+    return this.http.post<Product>(`${this.apiUrl}/products`, payload).pipe(
+      tap(() => this.invalidateProducts()),
+      catchError(this.handleError)
+    );
   }
 
   updateProduct(productId: string, payload: Partial<ProductPayload>): Observable<Product> {
-    return this.http.put<Product>(`${this.apiUrl}/products/${productId}`, payload).pipe(catchError(this.handleError));
+    return this.http.put<Product>(`${this.apiUrl}/products/${productId}`, payload).pipe(
+      tap(() => this.invalidateProducts()),
+      catchError(this.handleError)
+    );
   }
 
   deleteProduct(productId: string): Observable<void> {
-    return this.http.delete<void>(`${this.apiUrl}/products/${productId}`).pipe(catchError(this.handleError));
+    return this.http.delete<void>(`${this.apiUrl}/products/${productId}`).pipe(
+      tap(() => this.invalidateProducts()),
+      catchError(this.handleError)
+    );
   }
 
   createCategory(payload: CategoryPayload): Observable<Category> {
-    return this.http.post<Category>(`${this.apiUrl}/categories`, payload).pipe(catchError(this.handleError));
+    return this.http.post<Category>(`${this.apiUrl}/categories`, payload).pipe(
+      tap(() => this.invalidateCategories()),
+      catchError(this.handleError)
+    );
   }
 
   updateCategory(categoryId: string, payload: Partial<CategoryPayload>): Observable<Category> {
-    return this.http.put<Category>(`${this.apiUrl}/categories/${categoryId}`, payload).pipe(catchError(this.handleError));
+    return this.http.put<Category>(`${this.apiUrl}/categories/${categoryId}`, payload).pipe(
+      tap(() => this.invalidateCategories()),
+      catchError(this.handleError)
+    );
+  }
+
+  private invalidateProducts(): void {
+    this.products$ = undefined;
+  }
+
+  private invalidateCategories(): void {
+    this.categories$ = undefined;
   }
 
   private handleError(error: unknown): Observable<never> {

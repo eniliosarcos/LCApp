@@ -120,4 +120,21 @@ describe('ProductImageCarouselComponent', () => {
     expect(dots[0].classList.contains('carousel__dot--active')).toBeTrue();
     expect(dots[1].classList.contains('carousel__dot--active')).toBeFalse();
   });
+
+  it('con 1 imagen usa loading lazy y no prioriza la carga', () => {
+    createFixture([image()]);
+
+    const img = fixture.nativeElement.querySelector('img') as HTMLImageElement;
+    expect(img.getAttribute('loading')).toBe('lazy');
+    expect(img.getAttribute('fetchpriority')).toBeNull();
+  });
+
+  it('en carousel todas las slides usan loading lazy', () => {
+    createFixture([image({ id: 'i1' }), image({ id: 'i2', isPrimary: false })]);
+
+    const imgs: HTMLImageElement[] = Array.from(fixture.nativeElement.querySelectorAll('.carousel__slide img'));
+    expect(imgs.length).toBe(2);
+    expect(imgs.every(img => img.getAttribute('loading') === 'lazy')).toBeTrue();
+    expect(imgs.every(img => img.getAttribute('fetchpriority') === null)).toBeTrue();
+  });
 });
