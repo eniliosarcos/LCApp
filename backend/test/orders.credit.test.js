@@ -34,9 +34,9 @@ test('POST /credit registra un fiado, descuenta stock y marca unpaid', async () 
   const decrements = [];
   const Product = {
     findById: async (id) => (id === 'p1' ? { ...activeProduct } : null),
-    findByIdAndUpdate: async (id, update) => {
-      decrements.push({ id, update });
-      return {};
+    findOneAndUpdate: async (filter, update) => {
+      decrements.push({ filter, update });
+      return { ...activeProduct, stock: activeProduct.stock - 3 };
     },
   };
   let saved;
@@ -60,8 +60,11 @@ test('POST /credit registra un fiado, descuenta stock y marca unpaid', async () 
   assert.equal(saved.total, 135);
   assert.equal(saved.customerName, 'María');
   assert.equal(saved.customerPhone, '12345678');
-  // stock decrementado por item
-  assert.deepEqual(decrements, [{ id: 'p1', update: { $inc: { stock: -3 } } }]);
+  // stock decrementado por item con actualización condicional atómica
+  assert.deepEqual(decrements, [{
+    filter: { _id: 'p1', isActive: true, stock: { $gte: 3 } },
+    update: { $inc: { stock: -3 } },
+  }]);
   assert.equal(res.body.code, 'FIA-AB12C');
 });
 
