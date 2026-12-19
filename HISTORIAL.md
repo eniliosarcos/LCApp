@@ -21,6 +21,11 @@ Este archivo es el historial oficial del proyecto. Todo cambio que se realice so
 
 ## Historial
 
+### 2026-12-19 — docs: documentar instancia paga de Render siempre activa
+- **Descripción**: Se agrega en `README.md` y `docs/ARCHITECTURE.md` que el backend de Render corre en una instancia paga, siempre activa (sin suspensión por inactividad ni cold starts). No se documenta el monto del plan porque es cambiante.
+- **Archivos**: `README.md`, `docs/ARCHITECTURE.md`, `HISTORIAL.md`
+- **Decisión clave**: detalle operativo/infra, no de código; queda una línea en la sección de despliegue de ambos documentos.
+
 ### 2026-12-19 — docs: sincronización completa de README y ARCHITECTURE con el estado actual
 - **Descripción**: Se auditó la documentación contra el código de `master` (post merge de la landing link-in-bio y Mockoon) y se corrigieron las partes desactualizadas. (1) `README.md`: "Funcionalidades" ampliada con landing/mosaico, búsqueda del catálogo, carrito (actualizar pedido/estados), ventas (resumen + venta manual), órdenes con detalle, créditos (abonos + corregir total), catálogo admin (baja con limpieza R2 y umbral de stock bajo 4) y contacto configurable; scripts del backend completados (`npm test`, `clean.js`, `seed-real.js`); nota de pruebas del frontend; `API_URL` nombrada en environments; árbol de estructura actualizado; tabla de endpoints completada con créditos/manual/summary/items/status/stats/images. (2) `docs/ARCHITECTURE.md`: `LOW_STOCK_THRESHOLD` corregido de 10 a **4** (código real en `product.model.ts`), `OrderService.createOrder` (antes `postOrder`), `CatalogService` con `getCategoryById`/`deleteProduct`, `OrderService` con métodos de crédito, `CartService` con métodos actuales, fila nueva de `ImageService` en la frontera de datos, consumidores del snackbar actualizados, `ProductCardComponent` ya no figura como "sin servicios" (inyecta `CartService`/`SnackbarService`), `HomeComponent` documenta buscador/volver al inicio/breadcrumbs, ruta de la galería corregida, doble confirmación del modal de venta manual en `AppConfirmDialogComponent`, colección `configs` en el diagrama, `GET /:id` de categorías, SKU autogenerado en productos y árbol del backend con `test/`, `seed-real.js` y `clean.js`.
 - **Archivos**: `README.md`, `docs/ARCHITECTURE.md`, `HISTORIAL.md`

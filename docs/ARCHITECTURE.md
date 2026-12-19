@@ -260,6 +260,8 @@ El contacto **no** vive en environments: se configura desde el admin y persiste 
 | Backend | Render | Build automático desde el repo; env vars en el panel. |
 | Datos | MongoDB Atlas | `npm run seed` manual. |
 
+Nota Render: el backend corre en una instancia paga, siempre activa (sin spin-down por inactividad ni cold starts).
+
 Nota SPA: Cloudflare Pages usa `public/_redirects` con `/* /index.html 200` para servir la SPA en todas las rutas.
 
 ## Decisiones y referencias

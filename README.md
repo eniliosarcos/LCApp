@@ -131,6 +131,8 @@ Variables (ver `.env.example`): `PORT`, `MONGODB_URI`, `CORS_ORIGIN`, `ADMIN_USE
 | Datos | MongoDB Atlas | `npm run seed` manual desde local |
 | Imágenes | Cloudflare R2 | upload automático desde el admin (POST /api/images) |
 
+> El backend corre en una instancia paga de Render, siempre activa: no hay suspensión por inactividad ni cold starts.
+
 URLs de referencia: frontend `https://lessencerise.pages.dev`, API `https://lcapp-backend-o0jt.onrender.com/api`, health `GET /api/health`.
 
 ## Estructura
