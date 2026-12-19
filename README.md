@@ -155,7 +155,7 @@ backend/
   lib/logger.js # pino: logging estructurado (JSON prod)
   routes/       # auth, categories, products, orders (+ manual, credit, summary, stats...), config, images
   models/       # Category, Product, Order, Config (Mongoose)
-  middleware/   # auth.js (verify JWT)
+  middleware/   # auth.js (verify JWT) + rateLimit.js (express-rate-limit por IP)
   utils/        # slugify.js
   test/         # tests de rutas con node:test (helpers.js + orders.credit.test.js)
   seed.js       # carga catálogo + config de contacto + órdenes demo a MongoDB

@@ -5,6 +5,7 @@ const mongoose = require('mongoose');
 const logger = require('./lib/logger');
 
 const app = express();
+app.set('trust proxy', 1);
 const PORT = process.env.PORT || 3000;
 const CORS_ORIGIN = process.env.CORS_ORIGIN || '*';
 

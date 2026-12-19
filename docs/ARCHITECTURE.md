@@ -137,7 +137,8 @@ El **header** (`HeaderComponent`, solo rutas no-admin) es `position: fixed` (top
 `AuthService` mantiene la sesión **en memoria** (BehaviorSubject `session`) y usa `localStorage` como persistencia **best-effort** dentro de `try/catch`. Razón: si `localStorage` está lleno o bloqueado (`QuotaExceededError`), el login fallaba con mensaje genérico aunque el backend respondiera 200. Hoy, un storage roto no bloquea el login; solo hace que la sesión no sobreviva a un refresh.
 
 Reglas derivadas:
-- `isAuthenticated()` y `getToken()` consultan memoria primero, storage como fallback.
+- `isAuthenticated()` consulta memoria/storage y decodifica el `exp` del JWT; si el token caducó (o al hidratar con token vencido/sin token y usuario guardado), limpia sesión y storage y devuelve `false`.
+- `getToken()` consulta memoria primero y storage como fallback.
 - `AuthInterceptor` inyecta `Authorization: Bearer <token>` solo a requests cuyo URL empieza con `environment.apiUrl`. Si la respuesta es **401** (token expirado/inválido), limpia la sesión y redirige a `/login`.
 - `AuthGuard` protege la ruta `/admin`; redirige a `/login?returnUrl=...`.
 
@@ -155,6 +156,7 @@ backend/
   routes/config.js     # GET / (público, contacto) + PUT / (admin JWT, upsert doc único 'site')
   routes/images.js     # POST / (admin JWT, upload → R2 → variantes WebP) + DELETE / (admin JWT, limpia URLs de R2)
   middleware/auth.js   # verify Authorization: Bearer JWT (authenticate + authenticateOptional)
+  middleware/rateLimit.js # express-rate-limit por IP (login, escrituras públicas, estado de orden)
   utils/slugify.js     # slugify (sin acentos) + uniqueSlug (garantiza unicidad con sufijo -2, -3…)
   models/              # Category, Product, Order, Config
   test/                # node:test: helpers.js (stubs de modelos/rutas) + orders.credit.test.js
@@ -168,6 +170,10 @@ backend/
 
 `CORS_ORIGIN` env var (default `*`); si trae varios orígenes, se separan por comas. Render usa los orígenes de Cloudflare Pages.
 
+### Rate limiting y proxy
+
+`app.set('trust proxy', 1)` en Render y `express-rate-limit` por IP con respuestas JSON `{ error }` y `429` al exceder: `POST /api/auth/login` 10 intentos/15 min, `POST /api/orders` y `PATCH /api/orders/:code/items` 20 peticiones/10 min, `GET /api/orders/:code/status` 60 peticiones/5 min.
+
 ### Logging
 
 pino con JSON estructurado en prod (Render stdout), sin transformación en dev. Se loguea: startup/conexión DB, creación/confirmación/cancelación de órdenes, decremento de stock, uploads/eliminación de R2, intentos de login fallidos, token inválido/expirado, errores en rutas. NO se loguea: requests de categorías/productos/config (lecturas frecuentes de solo lectura sin valor diagnóstico). Los errores 500 devuelven mensaje genérico al client; el detalle va al logger. Env var `LOG_LEVEL` controla el nivel (default `info`).
@@ -176,7 +182,7 @@ pino con JSON estructurado en prod (Render stdout), sin transformación en dev. 
 
 - Credenciales vía env, **sin modelo de usuarios en Mongo**: `ADMIN_USER` + `ADMIN_PASSWORD_HASH` (bcrypt) + `JWT_SECRET`.
 - `JWT_EXPIRES_IN` opcional, default `12h`.
-- El POST de creación de orden y el PATCH de items (`/orders/:code/items`) son **públicos** (el carrito no tiene token); solo las operaciones de gestión son admin. El PATCH solo muta órdenes `pending`. **Ambos validan disponibilidad** (`validateStockAvailability`: el producto existe, está activo y `stock >= cantidad`) → 400 con mensaje claro; al confirmar (`PATCH /:id/confirm`) se revalida y se descuenta stock (chequeo atómico final).
+- El POST de creación de orden y el PATCH de items (`/orders/:code/items`) son **públicos** (el carrito no tiene token); solo las operaciones de gestión son admin. El PATCH solo muta órdenes `pending`. Ambos validan los items (`productId` válido, cantidad entera ≥1, producto activo y stock agregado por producto) y recalculan precio/nombre desde MongoDB; al confirmar (`PATCH /:id/confirm`) se hace transición atómica `pending → confirmed` y descuento atómico de stock con rollback compensatorio si falta stock.
 
 ### Catálogo admin (productos y categorías)
 
@@ -188,7 +194,7 @@ pino con JSON estructurado en prod (Render stdout), sin transformación en dev. 
 
 ### Self-hosting de imágenes (Cloudflare R2)
 
-- `POST /api/images` (JWT): sube **una** imagen de hasta **5 MB** (JPEG/PNG/WebP/AVIF/GIF, `multer` en memoria). El backend la procesa con `sharp`: corrige orientación (`rotate()`), genera **WebP en 400/800/1200w** (`resize` sin agrandar, quality 80) y las sube a R2 como `products/<uuid>/<width>w.webp` con `Cache-Control: public, max-age=31536000, immutable`. Responde `{ variants: [{ width, url }], primaryUrl }` (200/201). Si algo falla a mitad de subida, borra los objetos ya creados (`DeleteObjectsCommand` best-effort).
+- `POST /api/images` (JWT): sube **una** imagen de hasta **5 MB** (JPEG/PNG/WebP reales validados por magic bytes, `multer` en memoria; rechaza MIME falsificado/corrupto con 400). El backend la procesa con `sharp` (`limitInputPixels: 40_000_000`, `failOn: 'error'`): corrige orientación (`rotate()`), genera **WebP en 400/800/1200w** (`resize` sin agrandar, quality 80) y las sube a R2 como `products/<uuid>/<width>w.webp` con `Cache-Control: public, max-age=31536000, immutable`. Responde `{ variants: [{ width, url }], primaryUrl }` (200/201). Si algo falla a mitad de subida, borra los objetos ya creados (`DeleteObjectsCommand` best-effort).
 - **Render es efímero** → los archivos no viven en el servidor; el backend solo firma y sube al bucket. El frontend sirve las URLs públicas directo desde R2 (los `<img>` no requieren CORS para display).
 - `ProductImage` (modelo Mongo) guarda `variants: [{ width, url }]` junto a `url`; `normalizeImages()` los preserva/limpia en `POST/PUT /api/products`. La galería del detalle usa las variantes para `srcset` (`400w/800w/1200w`, `sizes="(min-width: 720px) 520px, 100vw"`) y thumbnails clickeables; productos viejos sin variantes siguen funcionando (sin srcset).
 - Frontend: `ImageService.uploadImage(file)` → `POST /api/images` multipart (el `AuthInterceptor` agrega el Bearer); el formulario de producto tiene input de archivo que sube y rellena `imageUrl` + `variants` (mantiene el campo de URL manual para pegadas externas). Los errores del backend (mime, tamaño, procesado) se muestran en el formulario.

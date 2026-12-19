@@ -19,7 +19,9 @@ export class AuthService {
   private readonly authState$ = new BehaviorSubject<User | null>(this.storedUser());
   private readonly session = new BehaviorSubject<{ token: string; user: User } | null>(null);
 
-  constructor(private readonly http: HttpClient) {}
+  constructor(private readonly http: HttpClient) {
+    this.clearExpiredSession();
+  }
 
   get authState(): Observable<User | null> {
     return this.authState$.asObservable();
@@ -30,7 +32,15 @@ export class AuthService {
   }
 
   isAuthenticated(): boolean {
-    return this.session.getValue() !== null || this.safeGetToken() !== null;
+    const token = this.getToken();
+    if (!token) {
+      return false;
+    }
+    if (this.isTokenExpired(token)) {
+      this.logout();
+      return false;
+    }
+    return true;
   }
 
   getToken(): string | null {
@@ -76,6 +86,39 @@ export class AuthService {
   private safeGetToken(): string | null {
     try {
       return localStorage.getItem(this.tokenKey);
+    } catch {
+      return null;
+    }
+  }
+
+  private clearExpiredSession(): void {
+    const storedToken = this.safeGetToken();
+    if (storedToken) {
+      if (this.isTokenExpired(storedToken)) {
+        this.logout();
+      }
+      return;
+    }
+    if (this.storedUser()) {
+      this.logout();
+    }
+  }
+
+  private isTokenExpired(token: string): boolean {
+    const exp = this.readTokenExp(token);
+    return exp === null || exp * 1000 <= Date.now();
+  }
+
+  private readTokenExp(token: string): number | null {
+    try {
+      const payloadPart = token.split('.')[1];
+      if (!payloadPart) {
+        return null;
+      }
+      const base64 = payloadPart.replace(/-/g, '+').replace(/_/g, '/');
+      const padded = base64 + '='.repeat((4 - (base64.length % 4)) % 4);
+      const payload = JSON.parse(atob(padded));
+      return typeof payload?.exp === 'number' ? payload.exp : null;
     } catch {
       return null;
     }
