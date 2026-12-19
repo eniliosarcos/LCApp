@@ -24,6 +24,7 @@ Catálogo público de una tienda artesanal con carrito persistente y compra por 
 - **Catálogo admin** (`/admin/products`, `/admin/categories`): alta/edición en modal, activar/desactivar, eliminar producto (limpia sus imágenes de R2), resaltado y filtros de stock agotado o bajo (`LOW_STOCK_THRESHOLD = 4`), validaciones de SKU único, precio, descuento y stock.
 - **Contacto configurable** (`/admin/contact`): WhatsApp, Instagram y Telegram leídos por el sitio (`GET /api/config`); un canal vacío no muestra botón.
 - **Imágenes auto-hospedadas**: el admin sube imágenes desde el form de productos → backend procesa (sharp → WebP 400/800/1200w) → sube variantes a Cloudflare R2. Las URLs públicas de R2 se usan directo en `srcset`; al eliminar un producto o quitar imágenes se limpian las huérfanas de R2.
+- **Vistas previas OpenGraph de productos**: `functions/catalog/[[path]].js` (Cloudflare Pages Function en la raíz del repo) intercepta solo peticiones de crawlers sociales (WhatsApp, facebookexternalhit, Facebot, Twitterbot, TelegramBot, LinkedInBot, Discordbot, Slackbot) a `/catalog/:categoryId/product/:productId`. Consulta `GET ${API_URL}/products/:id` (timeout 3s) y con `HTMLRewriter` inyecta/reemplaza en el `<head>` de `index.html`: `<title>` y `og:title` (`Nombre — $precio | L'Essence de Cerise`), `og:description`/`meta[name="description"]` (limpiada y truncada a 160 caracteres), `og:image` (variante 800w o URL principal de la imagen primaria; fallback al logo), `og:url`, `og:type=product` y `twitter:card=summary_large_image`. Navegadores normales, productos inexistentes/inactivos o fallos de la API reciben `context.next()` (SPA Angular intacta).
 
 ## Cómo correr
 
@@ -126,14 +127,34 @@ Variables (ver `.env.example`): `PORT`, `MONGODB_URI`, `CORS_ORIGIN`, `ADMIN_USE
 
 | Pieza | Plataforma | Cómo se actualiza |
 |---|---|---|
-| Frontend | Cloudflare Pages (`lessencerise.pages.dev`) | Push a `master` → Cloudflare Pages ejecuta `scripts/cloudflare-build.sh` (inyecta envs, build Angular) |
+| Frontend | Cloudflare Pages (`https://lessencerise.com`) | Push a `master` → Cloudflare Pages ejecuta `scripts/cloudflare-build.sh` (inyecta envs, build Angular) |
 | Backend | Render | Push a `master` (branch del servicio) → Render rebuilda; env vars desde el panel |
 | Datos | MongoDB Atlas | `npm run seed` manual desde local |
 | Imágenes | Cloudflare R2 | upload automático desde el admin (POST /api/images) |
 
 > El backend corre en una instancia paga de Render, siempre activa: no hay suspensión por inactividad ni cold starts.
 
-URLs de referencia: frontend `https://lessencerise.pages.dev`, API `https://lcapp-backend-o0jt.onrender.com/api`, health `GET /api/health`.
+URLs de referencia: frontend `https://lessencerise.com`, API `https://lcapp-backend-o0jt.onrender.com/api`, health `GET /api/health`.
+
+### Vistas previas OpenGraph (Cloudflare Pages Function)
+
+`functions/catalog/[[path]].js` es una Pages Function nativa que vive en la raíz del repo (fuera de `dist/catalog`; ni `angular.json` ni `scripts/cloudflare-build.sh` la copian, ignoran ni borran — Cloudflare Pages la detecta automáticamente al desplegar y la ejecuta antes de servir estáticos en `/catalog/*`).
+
+Comportamiento:
+
+- **Solo crawlers sociales en rutas de producto**: si la ruta no coincide con `/catalog/:categoryId/product/:productId` o el `User-Agent` no contiene `WhatsApp`, `facebookexternalhit`, `Facebot`, `Twitterbot`, `TelegramBot`, `LinkedInBot`, `Discordbot` o `Slackbot`, responde `return context.next()` sin tocar la respuesta (la SPA Angular se sirve intacta).
+- **Datos del producto**: `GET ${API_URL}/products/:id` leyendo únicamente `context.env.API_URL` (la misma variable de entorno que usa `scripts/cloudflare-build.sh` para Angular; sin URLs de API hardcodeadas) con `AbortSignal.timeout(3000)`. Si `context.env.API_URL` no está definida, ejecuta `return context.next()` inmediatamente sin hacer ninguna petición. También hace `return context.next()` si la API responde 404, el producto está inactivo (`isActive === false`) o la petición falla/expira.
+- **Inyección de metaetiquetas**: obtiene el `index.html` base con `const response = await context.next()` y usa `HTMLRewriter` para reemplazar `<title>` y añadir en `<head>` (escapando HTML/comillas): `og:type=product`, `og:title` y `<title>` = `Nombre — $precio | L'Essence de Cerise` (`discountPrice ?? price` a 2 decimales), `og:description` y `meta[name="description"]` (descripción sin saltos de línea, truncada a ~160 caracteres, con texto atractivo de fallback), `og:image` (primera imagen: variante 800w si existe, si no su URL principal de R2; fallback al logo `/assets/images/logo2.webp` resuelto contra el `origin` de la petición, sin dominio hardcodeado), `og:url` (URL canónica del producto usando `new URL(context.request.url).origin`, p. ej. `https://lessencerise.com`) y `twitter:card=summary_large_image`. Antes de inyectar elimina `title`/`og:*`/`description`/`twitter:card` previos para evitar duplicados.
+
+Probar en producción (o en preview de Pages):
+
+```bash
+# Debe devolver <title> y og:* con los datos del producto
+curl -s -A "WhatsApp/2.23" https://lessencerise.com/catalog/<categoryId>/product/<productId> | grep -E "og:|<title>|description"
+
+# Navegador normal: debe devolver el index.html de Angular sin og:*
+curl -s -A "Mozilla/5.0" https://lessencerise.com/catalog/<categoryId>/product/<productId> | grep -E "og:|<title>"
+```
 
 ## Estructura
 
@@ -164,6 +185,7 @@ backend/
   hash-password.js  # genera hash bcrypt para el admin
 mockoon/        # entorno local offline (catalog-public.json + assets/)
 scripts/        # cloudflare-build.sh (inyecta environments y build de prod)
+functions/catalog/[[path]].js  # Pages Function: metadatos OpenGraph dinámicos para crawlers sociales en /catalog/:categoryId/product/:productId
 docs/adr/       # decisiones de arquitectura
 HISTORIAL.md    # bitácora de cambios
 docs/ARCHITECTURE.md  # mapa del sistema completo
