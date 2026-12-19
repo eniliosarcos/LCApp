@@ -21,6 +21,11 @@ Este archivo es el historial oficial del proyecto. Todo cambio que se realice so
 
 ## Historial
 
+### 2026-12-19 — fix(orders): descuento atómico de stock con rollback y confirmación única
+- **Descripción**: En `PATCH /api/orders/:id/confirm`, `POST /api/orders/manual` y `POST /api/orders/credit` las cantidades se agrupan por producto y el stock se descuenta con `Product.findOneAndUpdate({ _id, isActive: true, stock: { $gte: qty } }, { $inc: { stock: -qty } }, { new: true })`. Si un producto devuelve `null`, se revierte con `$inc: { stock: +qty }` lo ya descontado en esa petición y se responde 400 sin crear/confirmar la orden. En `confirm`, la transición `pending → confirmed` se hace con `Order.findOneAndUpdate({ _id, status: 'pending' }, ...)` y se revierte a `pending` si falla el stock, evitando doble descuento por confirmaciones simultáneas.
+- **Archivos**: `backend/routes/orders.js`, `backend/test/orders.credit.test.js`, `backend/test/orders.stock.test.js` (nuevo), `HISTORIAL.md`
+- **Decisión clave**: el descuento condicional en MongoDB es la fuente de verdad del stock; las operaciones multi-producto compensan con `$inc` inverso y las confirmaciones compiten por una transición de estado atómica.
+
 ### 2026-12-19 — fix(orders): validar items y recalcular precio/nombre desde MongoDB
 - **Descripción**: `POST /api/orders` y `PATCH /api/orders/:code/items` ahora validan los ítems (`productId` ObjectId válido, `quantity` entero ≥1), verifican que el producto exista/esté activo y tengan stock suficiente (agregado por producto), e ignoran `productName`/`price` enviados por el cliente para recalcularlos con `product.discountPrice ?? product.price` desde MongoDB. Se agregan validadores mínimos en `orderItemSchema` (`quantity` entero ≥1, `price` ≥0) y `Order.total` ≥0. Se ajusta `npm test` a `node --test` para que la autodescubierta de tests funcione en Node 22+.
 - **Archivos**: `backend/routes/orders.js`, `backend/models/Order.js`, `backend/package.json`, `backend/test/orders.items.test.js` (nuevo), `HISTORIAL.md`

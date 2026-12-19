@@ -93,6 +93,54 @@ async function buildOrderItems(items) {
   return { ok: true, items: orderItems, total };
 }
 
+function groupItemsByProduct(items) {
+  const grouped = new Map();
+  for (const item of items || []) {
+    const key = item.productId.toString();
+    const existing = grouped.get(key);
+    if (existing) {
+      existing.quantity += item.quantity;
+    } else {
+      grouped.set(key, {
+        productId: item.productId,
+        productName: item.productName,
+        quantity: item.quantity,
+      });
+    }
+  }
+  return [...grouped.values()];
+}
+
+async function rollbackStock(decremented) {
+  for (const { productId, quantity } of decremented) {
+    try {
+      await Product.findByIdAndUpdate(productId, { $inc: { stock: quantity } });
+    } catch (err) {
+      logger.error({ err, productId, quantity }, 'Stock rollback failed');
+    }
+  }
+}
+
+async function decrementStockAtomically(groupedItems) {
+  const decremented = [];
+  for (const { productId, productName, quantity } of groupedItems) {
+    const updated = await Product.findOneAndUpdate(
+      { _id: productId, isActive: true, stock: { $gte: quantity } },
+      { $inc: { stock: -quantity } },
+      { new: true }
+    );
+    if (!updated) {
+      await rollbackStock(decremented);
+      return {
+        ok: false,
+        error: `Stock insuficiente o producto no disponible: "${productName || productId}"`,
+      };
+    }
+    decremented.push({ productId, quantity });
+  }
+  return { ok: true, decremented };
+}
+
 // POST /api/orders — Crear orden desde el carrito
 router.post('/', async (req, res) => {
   try {
@@ -182,24 +230,34 @@ router.post('/manual', authenticate, async (req, res) => {
 
     const total = orderItems.reduce((sum, item) => sum + (item.price * item.quantity), 0);
 
-    const order = await Order.create({
-      code: generateCode('MAN-'),
-      customerName: customerName || 'Cliente de mostrador',
-      customerPhone,
-      items: orderItems,
-      status: 'confirmed',
-      source: 'manual',
-      total,
-      createdAt: saleAt,
-      confirmedAt: saleAt,
-    });
-
-    // Descontar stock (mismo mecanismo que confirmar una orden web)
-    for (const item of orderItems) {
-      await Product.findByIdAndUpdate(item.productId, { $inc: { stock: -item.quantity } });
-      logger.info({ code: order.code, product: item.productName, qty: item.quantity }, 'Stock decremented (manual sale)');
+    const groupedItems = groupItemsByProduct(orderItems);
+    const stockResult = await decrementStockAtomically(groupedItems);
+    if (!stockResult.ok) {
+      logger.warn({ items: groupedItems.map(i => i.productId), error: stockResult.error }, 'Stock validation failed (manual sale)');
+      return res.status(400).json({ error: stockResult.error });
     }
 
+    let order;
+    try {
+      order = await Order.create({
+        code: generateCode('MAN-'),
+        customerName: customerName || 'Cliente de mostrador',
+        customerPhone,
+        items: orderItems,
+        status: 'confirmed',
+        source: 'manual',
+        total,
+        createdAt: saleAt,
+        confirmedAt: saleAt,
+      });
+    } catch (err) {
+      await rollbackStock(stockResult.decremented);
+      throw err;
+    }
+
+    for (const item of groupedItems) {
+      logger.info({ code: order.code, product: item.productName, qty: item.quantity }, 'Stock decremented (manual sale)');
+    }
     logger.info({ code: order.code, itemCount: orderItems.length, total }, 'Manual order created');
     res.status(201).json(order);
   } catch (err) {
@@ -290,24 +348,35 @@ router.post('/credit', authenticate, async (req, res) => {
 
     const total = orderItems.reduce((sum, item) => sum + (item.price * item.quantity), 0);
 
-    const order = await Order.create({
-      code: generateCode('FIA-'),
-      customerName: customerName.trim(),
-      customerPhone: customerPhone.trim(),
-      items: orderItems,
-      status: 'confirmed',
-      source: 'fiado',
-      total,
-      paymentStatus: 'unpaid',
-      amountPaid: 0,
-      confirmedAt: new Date(),
-    });
-
-    for (const item of orderItems) {
-      await Product.findByIdAndUpdate(item.productId, { $inc: { stock: -item.quantity } });
-      logger.info({ code: order.code, product: item.productName, qty: item.quantity }, 'Stock decremented (credit sale)');
+    const groupedItems = groupItemsByProduct(orderItems);
+    const stockResult = await decrementStockAtomically(groupedItems);
+    if (!stockResult.ok) {
+      logger.warn({ items: groupedItems.map(i => i.productId), error: stockResult.error }, 'Stock validation failed (credit sale)');
+      return res.status(400).json({ error: stockResult.error });
     }
 
+    let order;
+    try {
+      order = await Order.create({
+        code: generateCode('FIA-'),
+        customerName: customerName.trim(),
+        customerPhone: customerPhone.trim(),
+        items: orderItems,
+        status: 'confirmed',
+        source: 'fiado',
+        total,
+        paymentStatus: 'unpaid',
+        amountPaid: 0,
+        confirmedAt: new Date(),
+      });
+    } catch (err) {
+      await rollbackStock(stockResult.decremented);
+      throw err;
+    }
+
+    for (const item of groupedItems) {
+      logger.info({ code: order.code, product: item.productName, qty: item.quantity }, 'Stock decremented (credit sale)');
+    }
     logger.info({ code: order.code, customer: order.customerName, total }, 'Credit sale created');
     res.status(201).json(order);
   } catch (err) {
@@ -590,34 +659,32 @@ router.get('/:code', authenticate, async (req, res) => {
 // PATCH /api/orders/:id/confirm — Confirmar orden → descuenta stock
 router.patch('/:id/confirm', authenticate, async (req, res) => {
   try {
-    const order = await Order.findById(req.params.id);
-    if (!order) return res.status(404).json({ error: 'Orden no encontrada' });
-    if (order.status !== 'pending') {
-      logger.warn({ code: order.code, status: order.status }, 'Attempted to confirm non-pending order');
-      return res.status(400).json({ error: `No se puede confirmar una orden con estado "${order.status}"` });
+    const order = await Order.findOneAndUpdate(
+      { _id: req.params.id, status: 'pending' },
+      { $set: { status: 'confirmed', confirmedAt: new Date() } },
+      { new: true }
+    );
+    if (!order) {
+      const existing = await Order.findById(req.params.id);
+      if (!existing) return res.status(404).json({ error: 'Orden no encontrada' });
+      logger.warn({ code: existing.code, status: existing.status }, 'Attempted to confirm non-pending order');
+      return res.status(400).json({ error: `No se puede confirmar una orden con estado "${existing.status}"` });
     }
 
-    // Verificar stock
-    for (const item of order.items) {
-      const product = await Product.findById(item.productId);
-      if (!product || product.stock < item.quantity) {
-        logger.warn({ code: order.code, product: item.productName, available: product?.stock || 0, requested: item.quantity }, 'Stock insufficient at confirm time');
-        return res.status(400).json({
-          error: `Stock insuficiente para "${item.productName}": disponible ${product?.stock || 0}, solicitado ${item.quantity}`,
-        });
-      }
+    const groupedItems = groupItemsByProduct(order.items);
+    const stockResult = await decrementStockAtomically(groupedItems);
+    if (!stockResult.ok) {
+      await Order.findOneAndUpdate(
+        { _id: order._id, status: 'confirmed' },
+        { $set: { status: 'pending' }, $unset: { confirmedAt: 1 } }
+      );
+      logger.warn({ code: order.code, error: stockResult.error }, 'Stock validation failed (order confirm)');
+      return res.status(400).json({ error: stockResult.error });
     }
 
-    // Descontar stock
-    for (const item of order.items) {
-      await Product.findByIdAndUpdate(item.productId, { $inc: { stock: -item.quantity } });
+    for (const item of groupedItems) {
       logger.info({ code: order.code, product: item.productName, qty: item.quantity }, 'Stock decremented (order confirmed)');
     }
-
-    order.status = 'confirmed';
-    order.confirmedAt = new Date();
-    await order.save();
-
     logger.info({ code: order.code, total: order.total }, 'Order confirmed');
     res.json(order);
   } catch (err) {
