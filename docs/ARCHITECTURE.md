@@ -282,6 +282,8 @@ Flujo:
 
 La API pública `GET /api/products/:id` sigue siendo la única fuente de datos; la Function no modifica el backend ni el bundle Angular.
 
+Metadatos por defecto: `src/index.html` define `meta description`, `og:website`/`og:site_name`/`og:title`/`og:description`/`og:url`, `twitter:card=summary_large_image` y `og:image` (`https://lessencerise.com/assets/images/og-home.webp`, banner 1200×630 en `src/assets/images/og-home.webp`) para la home y rutas estáticas. En productos, la Function elimina primero esos `og:*`, `meta[name="description"]` y `twitter:card` antes de inyectar los dinámicos, evitando duplicados.
+
 ## Decisiones y referencias
 
 - `docs/adr/001` — flujo de compra por código de carrito vía contacto.
