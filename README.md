@@ -1,6 +1,6 @@
 # L'Essence de Cerise — Catálogo
 
-Catálogo público de una tienda artesanal con carrito persistente y compra por código vía redes sociales. El cliente arma su pedido, recibe un código (`CAR-XXXXX`) y finaliza la compra contactando al negocio por WhatsApp, Instagram o Telegram con ese código. El admin ve los pedidos en un panel y los confirma (descontando stock) o cancela.
+Catálogo público de una tienda artesanal con carrito persistente y compra por código vía redes sociales. El cliente arma su pedido, recibe un código (`CAR-XXXXX`) y finaliza la compra contactando al negocio por WhatsApp, Instagram o Telegram con ese código. El admin administra el catálogo, confirma o cancela pedidos, registra ventas manuales y créditos con sus abonos, y edita el contacto del sitio desde el panel.
 
 ## Stack
 
@@ -14,11 +14,16 @@ Catálogo público de una tienda artesanal con carrito persistente y compra por 
 
 ## Funcionalidades
 
-- **Inicio tipo link-in-bio + catálogo por categorías**: el inicio (`/`) ofrece accesos al Canal de WhatsApp, TikTok, Instagram y al catálogo; el catálogo (`/catalog`) lista por categorías → detalle con galería, descuentos y stock (datos desde la API).
-- **Carrito persistente**: entidad con código en `localStorage`; resumen con subtotal, envío gratis y botones de contacto con mensaje prefabricado. Al contactar, el pedido se registra en el backend y se usa el código real (`CAR-XXXXX`).
-- **Panel admin** (`/admin`) y **login** (`/login`): accesibles por URL para el dueño, ocultos al cliente. Autenticación con JWT contra el backend.
-- **Gestión de pedidos**: el admin lista pedidos, ve estadísticas, confirma (valida y descuenta stock) o cancela.
-- **Imágenes auto-hospedadas**: el admin sube imágenes desde el form de productos → backend procesa (sharp → WebP 400/800/1200w) → sube variantes a Cloudflare R2. Las URLs públicas de R2 se usan directo en `srcset`.
+- **Inicio tipo link-in-bio + catálogo**: la landing (`/`) es un perfil con logo circular (`assets/images/logo2.webp`, 160px), título, tagline, línea de ubicación y accesos en píldora al Canal de WhatsApp, TikTok, Instagram y al catálogo; de fondo lleva un mosaico decorativo con fotos de hasta 10 productos (desde la API, con fallback al gradiente si no hay imágenes). El catálogo (`/catalog` y `/catalog/:categoryId`) tiene cinta de categorías con scroll horizontal (chips "Todos" + cada categoría, degradados y flechas), buscador por nombre (sin distinguir acentos ni mayúsculas) y grid de tarjetas con reveal al scrollear; el detalle (`/catalog/:categoryId/product/:productId`) muestra galería con lightbox, badge de descuento, stock, SKU y "Consultar por WhatsApp".
+- **Carrito persistente**: entidad con código en `localStorage`; resumen con subtotal, total y código del pedido (`CAR-XXXXX`), botones de contacto (WhatsApp/Instagram/Telegram, solo si el canal está configurado) con mensaje prefabricado. Al contactar, el pedido se registra en el backend; si el carrito cambia después, "Actualizar pedido" (o el auto-sync al volver a contactar) envía los items con `PATCH /api/orders/:code/items`. Al volver al carrito se consulta el estado real (`confirmed`/`cancelled`/404) con modales y snackbar. Los productos agotados no se pueden agregar y la cantidad se topa al stock.
+- **Panel admin** (`/admin`) y **login** (`/login`): accesibles por URL para el dueño, ocultos al cliente; autenticación con JWT contra el backend.
+- **Dashboard**: métricas (`GET /api/orders/stats`) + últimas 5 órdenes pendientes.
+- **Ventas** (`/admin/ventas`): resumen por período calendario (diario/semanal/mensual) con ventas confirmadas, ingresos, unidades, ticket promedio, canceladas, tasa de cancelación y pendientes, tablas de productos más vendidos y por categoría; botón "+ Registrar venta" (`ManualSaleModalComponent`, doble confirmación) para ventas fuera de la página (`MAN-XXXXX`, descuenta stock al registrar).
+- **Órdenes** (`/admin/orders`): lista paginada con filtro por estado y búsqueda por código, confirmar/cancelar con diálogo de reconfirmación (al confirmar valida y descuenta stock) y detalle (`/admin/orders/detail/:code`) con items, total y fechas.
+- **Créditos** (`/admin/credit`): ventas a crédito con nombre y teléfono obligatorios (`FIA-XXXXX`), lista filtrable por estado de pago y búsqueda por cliente/código, detalle (`/admin/credit/detail/:code`) con historial de abonos, "Registrar abono" y "Corregir total" del crédito.
+- **Catálogo admin** (`/admin/products`, `/admin/categories`): alta/edición en modal, activar/desactivar, eliminar producto (limpia sus imágenes de R2), resaltado y filtros de stock agotado o bajo (`LOW_STOCK_THRESHOLD = 4`), validaciones de SKU único, precio, descuento y stock.
+- **Contacto configurable** (`/admin/contact`): WhatsApp, Instagram y Telegram leídos por el sitio (`GET /api/config`); un canal vacío no muestra botón.
+- **Imágenes auto-hospedadas**: el admin sube imágenes desde el form de productos → backend procesa (sharp → WebP 400/800/1200w) → sube variantes a Cloudflare R2. Las URLs públicas de R2 se usan directo en `srcset`; al eliminar un producto o quitar imágenes se limpian las huérfanas de R2.
 
 ## Cómo correr
 
@@ -37,11 +42,14 @@ npm run dev            # http://localhost:3000/api
 
 > Para desarrollo local, `MONGODB_URI` debe apuntar a una base separada (`lcapp-dev`). Así `npm run seed` y las pruebas no tocan la base de producción (`lcapp`).
 
-Scripts disponibles:
+Scripts disponibles (ejecutar desde `backend/`):
 
 ```bash
-npm run seed   # carga categorías y productos desde src/assets/data/*.json a MongoDB
-npm run hash -- "clave"   # genera hash bcrypt para ADMIN_PASSWORD_HASH (mín 8 chars)
+npm run seed             # carga categorías y productos desde src/assets/data/*.json a MongoDB (+ Config de contacto y 12 órdenes demo)
+npm run hash -- "clave"  # genera hash bcrypt para ADMIN_PASSWORD_HASH (mín 8 chars)
+npm test                 # tests del backend con node:test (sin conexión a Mongo)
+node clean.js            # ⚠️ vacía categorías, productos y órdenes de la DB de MONGODB_URI (solo dev)
+node seed-real.js        # carga 12 categorías y 24 productos reales vía API (backend corriendo; requiere API_URL, ADMIN_USER y ADMIN_PASSWORD en el entorno)
 ```
 
 ### 2. Frontend
@@ -52,6 +60,8 @@ ng serve        # http://localhost:4200
 ```
 
 El frontend apunta a `http://localhost:3000/api` en desarrollo (`src/environments/environment.ts`). Con el backend corriendo, `ng serve` levanta la app completa contra la API local.
+
+Pruebas del frontend: `npm test` (Karma + Jasmine; requiere Chrome).
 
 Build de producción (local, para verificar):
 
@@ -104,7 +114,7 @@ El único request externo del front es la hoja de Google Fonts en `src/index.htm
 | Archivo | Uso |
 |---|---|
 | `environment.ts` | Desarrollo: `apiUrl` → `http://localhost:3000/api` |
-| `environment.prod.ts` | Producción: `apiUrl` **inyectado por build** desde variables de entorno de Cloudflare (nunca con datos reales en el repo) |
+| `environment.prod.ts` | Producción: `apiUrl` **inyectado por build** desde la variable de entorno `API_URL` de Cloudflare Pages (nunca con datos reales en el repo) |
 
 ### Backend — `backend/.env`
 
@@ -127,24 +137,31 @@ URLs de referencia: frontend `https://lessencerise.pages.dev`, API `https://lcap
 
 ```
 src/app/
-  core/         # modelos, servicios (única frontera de datos: HttpClient), interceptor JWT, guard
-    models/     # ProductImageVariant, ProductImage, etc.
-    services/   # image.service.ts (upload multipart a /api/images)
-  shared/       # header, breadcrumbs, product-card, product-image-carousel (SharedModule)
-  home/         # landing (inicio link-in-bio) y catálogo (HomeComponent en /catalog)
-  catalog/      # detalle de producto
-  cart/         # carrito, cart-item, cart-summary (registra orden al contactar)
+  core/         # modelos, servicios (única frontera de datos: HttpClient), interceptor JWT, guard, estrategias, utils
+    models/     # ProductImageVariant, ProductImage, Order, Cart, Category, Contact, etc.
+    services/   # CatalogService, CartService, OrderService, AuthService, ContactService, ImageService, SnackbarService
+    guards/ interceptors/ strategies/ utils/
+  shared/       # header, breadcrumbs, category-strip, product-card, product-image-carousel, modal, confirm-dialog, loading-spinner, snackbar; directiva scrollReveal (SharedModule)
+  home/         # landing (inicio link-in-bio en /) y catálogo (HomeComponent en /catalog y /catalog/:categoryId)
+  catalog/      # detalle de producto (/catalog/:categoryId/product/:productId) + product-gallery
+  cart/         # carrito (cart-view, cart-item, cart-summary; registra y sincroniza la orden al contactar)
   auth/         # login
-  admin/        # dashboard + configuración de contacto (protegido por AuthGuard + JWT)
+  admin/        # layout + dashboard, ventas (resumen + venta manual), órdenes + detalle, créditos + detalle, productos, categorías, contacto (AuthGuard + JWT)
 backend/
   server.js     # Express, CORS, rutas, conexión a Mongo
   lib/r2.js     # S3Client para Cloudflare R2
   lib/logger.js # pino: logging estructurado (JSON prod)
-  routes/       # auth, categories, products, orders, config, images
+  routes/       # auth, categories, products, orders (+ manual, credit, summary, stats...), config, images
   models/       # Category, Product, Order, Config (Mongoose)
   middleware/   # auth.js (verify JWT)
-  seed.js       # carga catálogo + config de contacto a MongoDB
+  utils/        # slugify.js
+  test/         # tests de rutas con node:test (helpers.js + orders.credit.test.js)
+  seed.js       # carga catálogo + config de contacto + órdenes demo a MongoDB
+  seed-real.js  # carga datos reales vía API (script operativo)
+  clean.js      # vacía colecciones de MongoDB (script operativo, solo dev)
   hash-password.js  # genera hash bcrypt para el admin
+mockoon/        # entorno local offline (catalog-public.json + assets/)
+scripts/        # cloudflare-build.sh (inyecta environments y build de prod)
 docs/adr/       # decisiones de arquitectura
 HISTORIAL.md    # bitácora de cambios
 docs/ARCHITECTURE.md  # mapa del sistema completo
@@ -155,17 +172,29 @@ docs/ARCHITECTURE.md  # mapa del sistema completo
 | Método | Ruta | Acceso |
 |---|---|---|
 | GET | `/api/health` | público |
-| GET | `/api/categories` | público |
-| GET | `/api/products` | público |
-| POST | `/api/orders` | público (registro de pedido desde el carrito) |
-| GET | `/api/config` | público (datos de contacto) |
 | POST | `/api/auth/login` | público (devuelve JWT) |
-| GET | `/api/orders`, `/api/orders/stats`, `/api/orders/:code` | admin (JWT) |
-| PATCH | `/api/orders/:id/confirm`, `/api/orders/:id/cancel` | admin (JWT) |
-| PUT | `/api/config` | admin (JWT, actualiza contacto) |
-| POST | `/api/products`, `/api/categories` | admin (JWT) |
-| PUT | `/api/products/:id`, `/api/categories/:id` | admin (JWT) |
-| DELETE | `/api/products/:id` | admin (JWT, limpia R2) |
+| GET | `/api/categories`, `/api/categories/:id` | público |
+| POST | `/api/categories` | admin (JWT) |
+| PUT | `/api/categories/:id` | admin (JWT) |
+| GET | `/api/products` | público (solo activos) |
+| GET | `/api/products?all=true` | admin (JWT; incluye inactivos) |
+| GET | `/api/products/:id` | público |
+| POST | `/api/products` | admin (JWT) |
+| PUT | `/api/products/:id` | admin (JWT) |
+| DELETE | `/api/products/:id` | admin (JWT; limpia imágenes de R2) |
+| GET | `/api/config` | público (datos de contacto) |
+| PUT | `/api/config` | admin (JWT; actualiza contacto) |
+| POST | `/api/orders` | público (registro de pedido desde el carrito) |
+| GET | `/api/orders/:code/status` | público (estado de la orden registrada) |
+| PATCH | `/api/orders/:code/items` | público (actualiza items de una orden `pending`; valida stock) |
+| GET | `/api/orders` | admin (JWT; paginado: `?page&limit&status&q`) |
+| GET | `/api/orders/stats`, `/api/orders/summary?range=day\|week\|month` | admin (JWT) |
+| GET | `/api/orders/:code` | admin (JWT; detalle de orden) |
+| POST | `/api/orders/manual` | admin (JWT; venta manual `MAN-XXXXX`, descuenta stock) |
+| POST | `/api/orders/credit`, GET `/api/orders/credit` | admin (JWT; venta a crédito `FIA-XXXXX` y lista paginada) |
+| POST | `/api/orders/:id/payments` | admin (JWT; abono a crédito) |
+| PATCH | `/api/orders/:id/total` | admin (JWT; corrige total de crédito) |
+| PATCH | `/api/orders/:id/confirm`, `/api/orders/:id/cancel` | admin (JWT; confirmar descuenta stock) |
 | POST | `/api/images` | admin (JWT, multipart: upload → R2 → variantes WebP) |
 | DELETE | `/api/images` | admin (JWT, limpia URLs de R2) |
 
