@@ -8,7 +8,33 @@ const { uploadVariants, deleteImageUrls } = require('../lib/r2');
 const logger = require('../lib/logger');
 
 const SIZES = [400, 800, 1200];
-const ALLOWED_MIMES = ['image/jpeg', 'image/png', 'image/webp', 'image/avif', 'image/gif'];
+const ALLOWED_MIMES = ['image/jpeg', 'image/png', 'image/webp'];
+const MIME_ERROR = 'Solo se permiten imágenes (JPEG, PNG o WebP)';
+const SHARP_OPTIONS = { limitInputPixels: 40_000_000, failOn: 'error' };
+
+function detectImageMime(buffer) {
+  if (!Buffer.isBuffer(buffer)) {
+    return null;
+  }
+  if (buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) {
+    return 'image/jpeg';
+  }
+  if (
+    buffer.length >= 8 &&
+    buffer[0] === 0x89 && buffer[1] === 0x50 && buffer[2] === 0x4e && buffer[3] === 0x47 &&
+    buffer[4] === 0x0d && buffer[5] === 0x0a && buffer[6] === 0x1a && buffer[7] === 0x0a
+  ) {
+    return 'image/png';
+  }
+  if (
+    buffer.length >= 12 &&
+    buffer[0] === 0x52 && buffer[1] === 0x49 && buffer[2] === 0x46 && buffer[3] === 0x46 &&
+    buffer[8] === 0x57 && buffer[9] === 0x45 && buffer[10] === 0x42 && buffer[11] === 0x50
+  ) {
+    return 'image/webp';
+  }
+  return null;
+}
 
 function buildFolder(slug) {
   if (slug && typeof slug === 'string') {
@@ -32,7 +58,7 @@ const upload = multer({
     if (ALLOWED_MIMES.includes(file.mimetype)) {
       return cb(null, true);
     }
-    const error = new Error('Solo se permiten imágenes (JPEG, PNG, WebP, AVIF o GIF)');
+    const error = new Error(MIME_ERROR);
     error.mime = true;
     cb(error);
   },
@@ -45,9 +71,16 @@ router.post('/', authenticate, upload.single('file'), async (req, res) => {
       return res.status(400).json({ error: 'Debes adjuntar una imagen' });
     }
 
+    const detectedMime = detectImageMime(req.file.buffer);
+    if (!detectedMime || detectedMime !== req.file.mimetype) {
+      return res.status(400).json({
+        error: 'Archivo de imagen inválido: debe ser un JPEG, PNG o WebP real y coincidir con su tipo MIME.',
+      });
+    }
+
     const variants = [];
     for (const width of SIZES) {
-      const buffer = await sharp(req.file.buffer)
+      const buffer = await sharp(req.file.buffer, SHARP_OPTIONS)
         .rotate()
         .resize({ width, withoutEnlargement: true })
         .webp({ quality: 80 })
@@ -64,7 +97,7 @@ router.post('/', authenticate, upload.single('file'), async (req, res) => {
       return res.status(400).json({ error: message });
     }
     if (err && err.mime) {
-      return res.status(400).json({ error: 'Solo se permiten imágenes (JPEG, PNG, WebP, AVIF o GIF)' });
+      return res.status(400).json({ error: MIME_ERROR });
     }
     logger.error({ err }, 'Image processing/upload failed');
     res.status(400).json({ error: 'No se pudo procesar la imagen. Verifica que sea un archivo de imagen válido.' });

@@ -4,6 +4,7 @@ const router = express.Router();
 const Order = require('../models/Order');
 const Product = require('../models/Product');
 const authenticate = require('../middleware/auth');
+const { orderWriteLimiter, orderStatusLimiter } = require('../middleware/rateLimit');
 const logger = require('../lib/logger');
 
 // Genera código con prefijo (CAR- para web, MAN- para ventas manuales)
@@ -142,7 +143,7 @@ async function decrementStockAtomically(groupedItems) {
 }
 
 // POST /api/orders — Crear orden desde el carrito
-router.post('/', async (req, res) => {
+router.post('/', orderWriteLimiter, async (req, res) => {
   try {
     const { customerName, customerPhone, items } = req.body;
 
@@ -599,7 +600,7 @@ router.get('/summary', authenticate, async (req, res) => {
 });
 
 // GET /api/orders/:code/status — Estado de la orden por código (público)
-router.get('/:code/status', async (req, res) => {
+router.get('/:code/status', orderStatusLimiter, async (req, res) => {
   try {
     await expireStalePendingOrders();
     const order = await Order.findOne({ code: req.params.code }, { code: 1, status: 1, confirmedAt: 1 });
@@ -612,7 +613,7 @@ router.get('/:code/status', async (req, res) => {
 });
 
 // PATCH /api/orders/:code/items — Actualizar items de una orden pendiente (público)
-router.patch('/:code/items', async (req, res) => {
+router.patch('/:code/items', orderWriteLimiter, async (req, res) => {
   try {
     const { items } = req.body;
 
