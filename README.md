@@ -127,14 +127,14 @@ Variables (ver `.env.example`): `PORT`, `MONGODB_URI`, `CORS_ORIGIN`, `ADMIN_USE
 
 | Pieza | Plataforma | Cómo se actualiza |
 |---|---|---|
-| Frontend | Cloudflare Pages (`lessencerise.pages.dev`) | Push a `master` → Cloudflare Pages ejecuta `scripts/cloudflare-build.sh` (inyecta envs, build Angular) |
+| Frontend | Cloudflare Pages (`https://lessencerise.com`) | Push a `master` → Cloudflare Pages ejecuta `scripts/cloudflare-build.sh` (inyecta envs, build Angular) |
 | Backend | Render | Push a `master` (branch del servicio) → Render rebuilda; env vars desde el panel |
 | Datos | MongoDB Atlas | `npm run seed` manual desde local |
 | Imágenes | Cloudflare R2 | upload automático desde el admin (POST /api/images) |
 
 > El backend corre en una instancia paga de Render, siempre activa: no hay suspensión por inactividad ni cold starts.
 
-URLs de referencia: frontend `https://lessencerise.pages.dev`, API `https://lcapp-backend-o0jt.onrender.com/api`, health `GET /api/health`.
+URLs de referencia: frontend `https://lessencerise.com`, API `https://lcapp-backend-o0jt.onrender.com/api`, health `GET /api/health`.
 
 ### Vistas previas OpenGraph (Cloudflare Pages Function)
 
@@ -143,17 +143,17 @@ URLs de referencia: frontend `https://lessencerise.pages.dev`, API `https://lcap
 Comportamiento:
 
 - **Solo crawlers sociales en rutas de producto**: si la ruta no coincide con `/catalog/:categoryId/product/:productId` o el `User-Agent` no contiene `WhatsApp`, `facebookexternalhit`, `Facebot`, `Twitterbot`, `TelegramBot`, `LinkedInBot`, `Discordbot` o `Slackbot`, responde `return context.next()` sin tocar la respuesta (la SPA Angular se sirve intacta).
-- **Datos del producto**: `GET ${API_URL}/products/:id` (usa `context.env.API_URL`; fallback `https://lcapp-backend-o0jt.onrender.com/api`) con `AbortSignal.timeout(3000)`. Si la API responde 404, el producto está inactivo (`isActive === false`) o la petición falla/expira, ejecuta `return context.next()`.
-- **Inyección de metaetiquetas**: obtiene el `index.html` base con `const response = await context.next()` y usa `HTMLRewriter` para reemplazar `<title>` y añadir en `<head>` (escapando HTML/comillas): `og:type=product`, `og:title` y `<title>` = `Nombre — $precio | L'Essence de Cerise` (`discountPrice ?? price` a 2 decimales), `og:description` y `meta[name="description"]` (descripción sin saltos de línea, truncada a ~160 caracteres, con texto atractivo de fallback), `og:image` (primera imagen: variante 800w si existe, si no su URL principal de R2; fallback `https://lessencerise.pages.dev/assets/images/logo2.webp`), `og:url` (URL canónica del producto) y `twitter:card=summary_large_image`. Antes de inyectar elimina `title`/`og:*`/`description`/`twitter:card` previos para evitar duplicados.
+- **Datos del producto**: `GET ${API_URL}/products/:id` leyendo únicamente `context.env.API_URL` (la misma variable de entorno que usa `scripts/cloudflare-build.sh` para Angular; sin URLs de API hardcodeadas) con `AbortSignal.timeout(3000)`. Si `context.env.API_URL` no está definida, ejecuta `return context.next()` inmediatamente sin hacer ninguna petición. También hace `return context.next()` si la API responde 404, el producto está inactivo (`isActive === false`) o la petición falla/expira.
+- **Inyección de metaetiquetas**: obtiene el `index.html` base con `const response = await context.next()` y usa `HTMLRewriter` para reemplazar `<title>` y añadir en `<head>` (escapando HTML/comillas): `og:type=product`, `og:title` y `<title>` = `Nombre — $precio | L'Essence de Cerise` (`discountPrice ?? price` a 2 decimales), `og:description` y `meta[name="description"]` (descripción sin saltos de línea, truncada a ~160 caracteres, con texto atractivo de fallback), `og:image` (primera imagen: variante 800w si existe, si no su URL principal de R2; fallback al logo `/assets/images/logo2.webp` resuelto contra el `origin` de la petición, sin dominio hardcodeado), `og:url` (URL canónica del producto usando `new URL(context.request.url).origin`, p. ej. `https://lessencerise.com`) y `twitter:card=summary_large_image`. Antes de inyectar elimina `title`/`og:*`/`description`/`twitter:card` previos para evitar duplicados.
 
 Probar en producción (o en preview de Pages):
 
 ```bash
 # Debe devolver <title> y og:* con los datos del producto
-curl -s -A "WhatsApp/2.23" https://lessencerise.pages.dev/catalog/<categoryId>/product/<productId> | grep -E "og:|<title>|description"
+curl -s -A "WhatsApp/2.23" https://lessencerise.com/catalog/<categoryId>/product/<productId> | grep -E "og:|<title>|description"
 
 # Navegador normal: debe devolver el index.html de Angular sin og:*
-curl -s -A "Mozilla/5.0" https://lessencerise.pages.dev/catalog/<categoryId>/product/<productId> | grep -E "og:|<title>"
+curl -s -A "Mozilla/5.0" https://lessencerise.com/catalog/<categoryId>/product/<productId> | grep -E "og:|<title>"
 ```
 
 ## Estructura

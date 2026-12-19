@@ -6,9 +6,8 @@
 
 const PRODUCT_PATH_RE = /^\/catalog\/([^/]+)\/product\/([^/]+)\/?$/;
 const SOCIAL_CRAWLER_RE = /(WhatsApp|facebookexternalhit|Facebot|Twitterbot|TelegramBot|LinkedInBot|Discordbot|Slackbot)/i;
-const DEFAULT_API_URL = 'https://lcapp-backend-o0jt.onrender.com/api';
-const FALLBACK_IMAGE = 'https://lessencerise.pages.dev/assets/images/logo2.webp';
 const SITE_NAME = "L'Essence de Cerise";
+const FALLBACK_LOGO_PATH = '/assets/images/logo2.webp';
 const DESCRIPTION_MAX_LENGTH = 160;
 const API_TIMEOUT_MS = 3000;
 
@@ -44,12 +43,13 @@ function buildDescription(rawDescription, productName) {
 }
 
 function resolveImageUrl(images, origin) {
+  const fallbackImage = `${origin}${FALLBACK_LOGO_PATH}`;
   const candidates = Array.isArray(images)
     ? images.filter(image => image && typeof image.url === 'string' && image.url.trim() !== '')
     : [];
 
   if (candidates.length === 0) {
-    return FALLBACK_IMAGE;
+    return fallbackImage;
   }
 
   const ordered = [...candidates].sort((a, b) => {
@@ -75,7 +75,7 @@ function resolveImageUrl(images, origin) {
     // Fall through to the brand logo.
   }
 
-  return FALLBACK_IMAGE;
+  return fallbackImage;
 }
 
 function buildMetaTags({ title, description, image, canonicalUrl }) {
@@ -119,10 +119,7 @@ function injectHeadTags(response, title, metaTagsHtml) {
     .transform(response);
 }
 
-async function fetchProduct(context, productId) {
-  const env = context.env || {};
-  const apiUrl = String(env.API_URL || DEFAULT_API_URL).replace(/\/+$/, '');
-
+async function fetchProduct(apiUrl, productId) {
   const response = await fetch(`${apiUrl}/products/${encodeURIComponent(productId)}`, {
     headers: { accept: 'application/json' },
     signal: AbortSignal.timeout(API_TIMEOUT_MS)
@@ -153,9 +150,15 @@ export async function onRequest(context) {
     return context.next();
   }
 
+  const rawApiUrl = context.env && typeof context.env.API_URL === 'string' ? context.env.API_URL.trim() : '';
+  if (!rawApiUrl) {
+    return context.next();
+  }
+  const apiUrl = rawApiUrl.replace(/\/+$/, '');
+
   let product;
   try {
-    product = await fetchProduct(context, productId);
+    product = await fetchProduct(apiUrl, productId);
   } catch {
     return context.next();
   }
@@ -168,9 +171,10 @@ export async function onRequest(context) {
   const finalPrice = formatPrice(product.discountPrice ?? product.price);
   const title = `${name} — $${finalPrice} | ${SITE_NAME}`;
   const description = buildDescription(product.description, name);
-  const image = resolveImageUrl(product.images, url.origin);
+  const origin = url.origin;
+  const image = resolveImageUrl(product.images, origin);
   const canonicalPath = url.pathname.replace(/\/+$/, '') || '/';
-  const canonicalUrl = `${url.origin}${canonicalPath}`;
+  const canonicalUrl = `${origin}${canonicalPath}`;
   const metaTags = buildMetaTags({ title, description, image, canonicalUrl });
 
   const baseResponse = await context.next();

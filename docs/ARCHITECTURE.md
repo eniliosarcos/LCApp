@@ -262,7 +262,7 @@ El contacto **no** vive en environments: se configura desde el admin y persiste 
 
 | Pieza | Plataforma | Actualización |
 |---|---|---|
-| Frontend | Cloudflare Pages (`lessencerise.pages.dev`) | Push a `master` → `scripts/cloudflare-build.sh` inyecta envs, `ng build --configuration production`, SPA fallback vía `_redirects`. |
+| Frontend | Cloudflare Pages (`https://lessencerise.com`) | Push a `master` → `scripts/cloudflare-build.sh` inyecta envs, `ng build --configuration production`, SPA fallback vía `_redirects`. |
 | Backend | Render | Build automático desde el repo; env vars en el panel. |
 | Datos | MongoDB Atlas | `npm run seed` manual. |
 
@@ -277,8 +277,8 @@ Nota SPA: Cloudflare Pages usa `public/_redirects` con `/* /index.html 200` para
 Flujo:
 
 1. Si la ruta no es de producto o el `User-Agent` no pertenece a un crawler social (`WhatsApp`, `facebookexternalhit`, `Facebot`, `Twitterbot`, `TelegramBot`, `LinkedInBot`, `Discordbot`, `Slackbot`), llama a `context.next()` y sirve la SPA Angular sin cambios.
-2. Para crawlers, consulta `GET ${context.env.API_URL}/products/:id` (fallback `https://lcapp-backend-o0jt.onrender.com/api`) con timeout de 3 s. Ante 404, producto inactivo, timeout o error de red, hace fallback a `context.next()`.
-3. Con el producto válido, obtiene el HTML base con `context.next()` y usa `HTMLRewriter` para reemplazar `<title>` e inyectar en `<head>` (con escape de HTML): `og:type=product`, `og:title`/`<title>` (`Nombre — $precio | L'Essence de Cerise`, precio `discountPrice ?? price` a 2 decimales), `og:description`/`meta[name="description"]` (texto limpio truncado a ~160 caracteres con fallback si está vacío), `og:image` (variante 800w de la imagen primaria o su URL de R2; fallback al logo `https://lessencerise.pages.dev/assets/images/logo2.webp`), `og:url` canónica y `twitter:card=summary_large_image`.
+2. Para crawlers, si `context.env.API_URL` no está definida llama a `context.next()` de inmediato sin hacer fetch; si está definida, consulta `GET ${context.env.API_URL}/products/:id` (misma variable de entorno que usa el build de Angular, sin URLs hardcodeadas) con timeout de 3 s. Ante 404, producto inactivo, timeout o error de red, hace fallback a `context.next()`.
+3. Con el producto válido, obtiene el HTML base con `context.next()` y usa `HTMLRewriter` para reemplazar `<title>` e inyectar en `<head>` (con escape de HTML): `og:type=product`, `og:title`/`<title>` (`Nombre — $precio | L'Essence de Cerise`, precio `discountPrice ?? price` a 2 decimales), `og:description`/`meta[name="description"]` (texto limpio truncado a ~160 caracteres con fallback si está vacío), `og:image` (variante 800w de la imagen primaria o su URL de R2; fallback al logo `/assets/images/logo2.webp` resuelto contra `new URL(context.request.url).origin`), `og:url` canónica construida con ese mismo `origin` (p. ej. `https://lessencerise.com`) y `twitter:card=summary_large_image`.
 
 La API pública `GET /api/products/:id` sigue siendo la única fuente de datos; la Function no modifica el backend ni el bundle Angular.
 
