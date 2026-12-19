@@ -146,6 +146,10 @@ Comportamiento:
 - **Datos del producto**: `GET ${API_URL}/products/:id` leyendo únicamente `context.env.API_URL` (la misma variable de entorno que usa `scripts/cloudflare-build.sh` para Angular; sin URLs de API hardcodeadas) con `AbortSignal.timeout(3000)`. Si `context.env.API_URL` no está definida, ejecuta `return context.next()` inmediatamente sin hacer ninguna petición. También hace `return context.next()` si la API responde 404, el producto está inactivo (`isActive === false`) o la petición falla/expira.
 - **Inyección de metaetiquetas**: obtiene el `index.html` base con `const response = await context.next()` y usa `HTMLRewriter` para reemplazar `<title>` y añadir en `<head>` (escapando HTML/comillas): `og:type=product`, `og:title` y `<title>` = `Nombre — $precio | L'Essence de Cerise` (`discountPrice ?? price` a 2 decimales), `og:description` y `meta[name="description"]` (descripción sin saltos de línea, truncada a ~160 caracteres, con texto atractivo de fallback), `og:image` (primera imagen: variante 800w si existe, si no su URL principal de R2; fallback al logo `/assets/images/logo2.webp` resuelto contra el `origin` de la petición, sin dominio hardcodeado), `og:url` (URL canónica del producto usando `new URL(context.request.url).origin`, p. ej. `https://lessencerise.com`) y `twitter:card=summary_large_image`. Antes de inyectar elimina `title`/`og:*`/`description`/`twitter:card` previos para evitar duplicados.
 
+### Metadatos por defecto (home y rutas estáticas)
+
+`src/index.html` incluye `meta description`, `og:site_name`, `og:title`, `og:description`, `og:url`, `og:type=website`, `twitter:card=summary_large_image` y `og:image` apuntando a `https://lessencerise.com/assets/images/og-home.webp` (banner 1200×630, ~39 KB, generado en `src/assets/images/og-home.webp`). Así el enlace de la home deja de mostrar el preview mínimo de WhatsApp y muestra un card grande con imagen. En rutas de producto, la Pages Function elimina esos `og:*`, `meta[name="description"]` y `twitter:card` del `index.html` antes de inyectar los del producto, por lo que no hay duplicados.
+
 Probar en producción (o en preview de Pages):
 
 ```bash
