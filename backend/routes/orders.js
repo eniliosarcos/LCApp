@@ -1,4 +1,5 @@
 const express = require('express');
+const mongoose = require('mongoose');
 const router = express.Router();
 const Order = require('../models/Order');
 const Product = require('../models/Product');
@@ -35,21 +36,61 @@ async function expireStalePendingOrders() {
   );
 }
 
-// Verifica que cada item exista, esté activo y tenga stock suficiente
-async function validateStockAvailability(items) {
+const MAX_ORDER_ITEMS = 50;
+
+// Valida items contra el catálogo y recalcula nombre/precio desde MongoDB.
+// Ignora productName y price enviados por el cliente.
+async function buildOrderItems(items) {
+  if (!Array.isArray(items) || items.length === 0) {
+    return { ok: false, error: 'Faltan datos: items son requeridos' };
+  }
+  if (items.length > MAX_ORDER_ITEMS) {
+    return { ok: false, error: `La orden no puede superar los ${MAX_ORDER_ITEMS} items` };
+  }
+
+  const orderItems = [];
+  const quantityByProduct = new Map();
+
   for (const item of items) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) {
+      return { ok: false, error: 'Item de orden inválido' };
+    }
+    if (typeof item.productId !== 'string' || !mongoose.isValidObjectId(item.productId)) {
+      return { ok: false, error: 'Producto inválido' };
+    }
+    if (!Number.isInteger(item.quantity) || item.quantity < 1) {
+      return { ok: false, error: 'Cantidad inválida' };
+    }
+
     const product = await Product.findById(item.productId);
     if (!product || !product.isActive) {
-      return { ok: false, error: `Producto no disponible: "${item.productName || item.productId}"` };
+      return { ok: false, error: `Producto no disponible: "${item.productId}"` };
     }
-    if (product.stock < item.quantity) {
+
+    const key = product._id ? product._id.toString() : item.productId;
+    const aggregate = quantityByProduct.get(key) || { name: product.name, stock: product.stock, quantity: 0 };
+    aggregate.quantity += item.quantity;
+    quantityByProduct.set(key, aggregate);
+
+    orderItems.push({
+      productId: product._id ?? item.productId,
+      productName: product.name,
+      quantity: item.quantity,
+      price: product.discountPrice ?? product.price,
+    });
+  }
+
+  for (const { name, stock, quantity } of quantityByProduct.values()) {
+    if (stock < quantity) {
       return {
         ok: false,
-        error: `Stock insuficiente para "${product.name}": disponible ${product.stock}, solicitado ${item.quantity}`,
+        error: `Stock insuficiente para "${name}": disponible ${stock}, solicitado ${quantity}`,
       };
     }
   }
-  return { ok: true };
+
+  const total = orderItems.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+  return { ok: true, items: orderItems, total };
 }
 
 // POST /api/orders — Crear orden desde el carrito
@@ -61,25 +102,22 @@ router.post('/', async (req, res) => {
       return res.status(400).json({ error: 'Faltan datos: items son requeridos' });
     }
 
-    const stockCheck = await validateStockAvailability(items);
-    if (!stockCheck.ok) {
-      logger.warn({ items: items.map(i => i.productId), error: stockCheck.error }, 'Stock validation failed (order creation)');
-      return res.status(400).json({ error: stockCheck.error });
+    const itemsResult = await buildOrderItems(items);
+    if (!itemsResult.ok) {
+      logger.warn({ items: Array.isArray(items) ? items.map(i => i?.productId) : items, error: itemsResult.error }, 'Validation failed (order creation)');
+      return res.status(400).json({ error: itemsResult.error });
     }
-
-    // Calcular total
-    const total = items.reduce((sum, item) => sum + (item.price * item.quantity), 0);
 
     const order = await Order.create({
       code: generateCode(),
       customerName: customerName || 'Cliente web',
       customerPhone,
-      items,
-      total,
+      items: itemsResult.items,
+      total: itemsResult.total,
       status: 'pending',
     });
 
-    logger.info({ code: order.code, itemCount: items.length, total }, 'Order created');
+    logger.info({ code: order.code, itemCount: itemsResult.items.length, total: itemsResult.total }, 'Order created');
     res.status(201).json(order);
   } catch (err) {
     logger.error({ err, route: 'POST /api/orders' }, 'Failed to create order');
@@ -520,15 +558,14 @@ router.patch('/:code/items', async (req, res) => {
       return res.status(400).json({ error: `No se puede actualizar una orden con estado "${order.status}"` });
     }
 
-    const stockCheck = await validateStockAvailability(items);
-    if (!stockCheck.ok) {
-      logger.warn({ code: req.params.code, error: stockCheck.error }, 'Stock validation failed (order items update)');
-      return res.status(400).json({ error: stockCheck.error });
+    const itemsResult = await buildOrderItems(items);
+    if (!itemsResult.ok) {
+      logger.warn({ code: req.params.code, error: itemsResult.error }, 'Validation failed (order items update)');
+      return res.status(400).json({ error: itemsResult.error });
     }
 
-    const total = items.reduce((sum, item) => sum + (item.price * item.quantity), 0);
-    order.items = items;
-    order.total = total;
+    order.items = itemsResult.items;
+    order.total = itemsResult.total;
     await order.save();
 
     res.json(order);

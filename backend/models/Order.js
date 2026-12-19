@@ -9,8 +9,13 @@ const paymentSchema = new mongoose.Schema({
 const orderItemSchema = new mongoose.Schema({
   productId: { type: mongoose.Schema.Types.ObjectId, ref: 'Product', required: true },
   productName: { type: String, required: true },
-  quantity: { type: Number, required: true },
-  price: { type: Number, required: true },
+  quantity: {
+    type: Number,
+    required: true,
+    min: 1,
+    validate: { validator: Number.isInteger, message: 'La cantidad debe ser un número entero' },
+  },
+  price: { type: Number, required: true, min: 0 },
 }, { _id: false });
 
 const orderSchema = new mongoose.Schema({
@@ -20,7 +25,7 @@ const orderSchema = new mongoose.Schema({
   items: [orderItemSchema],
   status: { type: String, enum: ['pending', 'confirmed', 'cancelled'], default: 'pending' },
   source: { type: String, enum: ['web', 'manual', 'fiado'], default: 'web' },
-  total: { type: Number, required: true },
+  total: { type: Number, required: true, min: 0 },
   paymentStatus: { type: String, enum: ['not_applicable', 'unpaid', 'partial', 'paid'], default: 'not_applicable' },
   amountPaid: { type: Number, default: 0 },
   payments: [paymentSchema],

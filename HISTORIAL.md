@@ -21,6 +21,11 @@ Este archivo es el historial oficial del proyecto. Todo cambio que se realice so
 
 ## Historial
 
+### 2026-12-19 — fix(orders): validar items y recalcular precio/nombre desde MongoDB
+- **Descripción**: `POST /api/orders` y `PATCH /api/orders/:code/items` ahora validan los ítems (`productId` ObjectId válido, `quantity` entero ≥1), verifican que el producto exista/esté activo y tengan stock suficiente (agregado por producto), e ignoran `productName`/`price` enviados por el cliente para recalcularlos con `product.discountPrice ?? product.price` desde MongoDB. Se agregan validadores mínimos en `orderItemSchema` (`quantity` entero ≥1, `price` ≥0) y `Order.total` ≥0. Se ajusta `npm test` a `node --test` para que la autodescubierta de tests funcione en Node 22+.
+- **Archivos**: `backend/routes/orders.js`, `backend/models/Order.js`, `backend/package.json`, `backend/test/orders.items.test.js` (nuevo), `HISTORIAL.md`
+- **Decisión clave**: el servidor es la única fuente de verdad de precio y nombre de los ítems en los endpoints públicos; validación estricta de tipos para evitar totales manipulados y cantidades inválidas, con tests unitarios en `backend/test/`.
+
 ### 2026-12-19 — docs: documentar instancia paga de Render siempre activa
 - **Descripción**: Se agrega en `README.md` y `docs/ARCHITECTURE.md` que el backend de Render corre en una instancia paga, siempre activa (sin suspensión por inactividad ni cold starts). No se documenta el monto del plan porque es cambiante.
 - **Archivos**: `README.md`, `docs/ARCHITECTURE.md`, `HISTORIAL.md`
