@@ -270,6 +270,18 @@ Nota Render: el backend corre en una instancia paga, siempre activa (sin spin-do
 
 Nota SPA: Cloudflare Pages usa `public/_redirects` con `/* /index.html 200` para servir la SPA en todas las rutas.
 
+### Vistas previas OpenGraph de productos (Pages Function)
+
+`functions/catalog/[[path]].js` (en la raíz del repo, fuera del output `dist/catalog`) es una Cloudflare Pages Function que intercepta peticiones a `/catalog/:categoryId/product/:productId`. Cloudflare Pages detecta `functions/` automáticamente; el build de Angular (`angular.json` / `scripts/cloudflare-build.sh`) no copia ni elimina esa carpeta.
+
+Flujo:
+
+1. Si la ruta no es de producto o el `User-Agent` no pertenece a un crawler social (`WhatsApp`, `facebookexternalhit`, `Facebot`, `Twitterbot`, `TelegramBot`, `LinkedInBot`, `Discordbot`, `Slackbot`), llama a `context.next()` y sirve la SPA Angular sin cambios.
+2. Para crawlers, consulta `GET ${context.env.API_URL}/products/:id` (fallback `https://lcapp-backend-o0jt.onrender.com/api`) con timeout de 3 s. Ante 404, producto inactivo, timeout o error de red, hace fallback a `context.next()`.
+3. Con el producto válido, obtiene el HTML base con `context.next()` y usa `HTMLRewriter` para reemplazar `<title>` e inyectar en `<head>` (con escape de HTML): `og:type=product`, `og:title`/`<title>` (`Nombre — $precio | L'Essence de Cerise`, precio `discountPrice ?? price` a 2 decimales), `og:description`/`meta[name="description"]` (texto limpio truncado a ~160 caracteres con fallback si está vacío), `og:image` (variante 800w de la imagen primaria o su URL de R2; fallback al logo `https://lessencerise.pages.dev/assets/images/logo2.webp`), `og:url` canónica y `twitter:card=summary_large_image`.
+
+La API pública `GET /api/products/:id` sigue siendo la única fuente de datos; la Function no modifica el backend ni el bundle Angular.
+
 ## Decisiones y referencias
 
 - `docs/adr/001` — flujo de compra por código de carrito vía contacto.
