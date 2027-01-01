@@ -76,9 +76,13 @@ async function deleteImageUrls(urls) {
   if (!r2 || !urls?.length) {
     return;
   }
-  const keys = urls
-    .filter(url => typeof url === 'string' && publicUrl && url.startsWith(publicUrl))
-    .map(url => url.slice(publicUrl.length + 1));
+  // Prefijo normalizado con '/' final: evita que un dominio que solo comparte el texto
+  // de R2_PUBLIC_URL (p. ej. https://pub-x.r2.dev.evil.com/...) pase la validación.
+  const base = publicUrl ? `${publicUrl.replace(/\/$/, '')}/` : '';
+  const keys = (Array.isArray(urls) ? urls : [])
+    .filter(url => typeof url === 'string' && base && url.startsWith(base))
+    .map(url => url.slice(base.length))
+    .filter(key => key.length > 0);
   if (!keys.length) {
     return;
   }

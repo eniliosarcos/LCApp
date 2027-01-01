@@ -5,19 +5,27 @@ const authenticate = require('../middleware/auth');
 const { slugify, uniqueSlug } = require('../utils/slugify');
 const logger = require('../lib/logger');
 
+// Replica el transform de Category.toJSON sobre documentos lean() (id en vez de _id).
+function serializeCategory(doc) {
+  const { _id, __v, ...rest } = doc;
+  return { ...rest, id: String(_id) };
+}
+
 // GET /api/categories
-router.get('/', async (req, res) => {
+router.get('/', async (req, res, next) => {
   try {
-    const categories = await Category.find();
-    res.json(categories);
+    const categories = await Category.find().lean();
+    res.set('Cache-Control', 'public, max-age=60, s-maxage=300');
+    res.json(categories.map(serializeCategory));
   } catch (err) {
+    if (err && err.name === 'CastError') return next(err);
     logger.error({ err, route: 'GET /api/categories' }, 'Failed to list categories');
     res.status(500).json({ error: 'Error al obtener categorías' });
   }
 });
 
 // GET /api/categories/:id
-router.get('/:id', async (req, res) => {
+router.get('/:id', async (req, res, next) => {
   try {
     const category = await Category.findById(req.params.id);
     if (!category) {
@@ -25,13 +33,14 @@ router.get('/:id', async (req, res) => {
     }
     res.json(category);
   } catch (err) {
+    if (err && err.name === 'CastError') return next(err);
     logger.error({ err, route: 'GET /api/categories/:id' }, 'Failed to get category');
     res.status(500).json({ error: 'Error al obtener la categoría' });
   }
 });
 
 // POST /api/categories — solo admin: registra una categoría.
-router.post('/', authenticate, async (req, res) => {
+router.post('/', authenticate, async (req, res, next) => {
   try {
     const { name, description, imageUrl, slug } = req.body;
 
@@ -55,6 +64,7 @@ router.post('/', authenticate, async (req, res) => {
     const saved = await category.save();
     res.status(201).json(saved);
   } catch (err) {
+    if (err && err.name === 'CastError') return next(err);
     if (err.code === 11000) {
       return res.status(400).json({ error: 'El slug ya existe' });
     }
@@ -64,7 +74,7 @@ router.post('/', authenticate, async (req, res) => {
 });
 
 // PUT /api/categories/:id — solo admin: actualización parcial.
-router.put('/:id', authenticate, async (req, res) => {
+router.put('/:id', authenticate, async (req, res, next) => {
   try {
     const category = await Category.findById(req.params.id);
     if (!category) {
@@ -105,6 +115,7 @@ router.put('/:id', authenticate, async (req, res) => {
     const updated = await category.save();
     res.json(updated);
   } catch (err) {
+    if (err && err.name === 'CastError') return next(err);
     if (err.code === 11000) {
       return res.status(400).json({ error: 'El slug ya existe' });
     }

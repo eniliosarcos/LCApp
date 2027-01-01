@@ -56,7 +56,7 @@ function request(app, method, url, { body, headers = {} } = {}) {
             } catch {
               /* no-op */
             }
-            resolve({ status: res.statusCode, body: json });
+            resolve({ status: res.statusCode, body: json, headers: res.headers });
           });
         }
       );
@@ -97,4 +97,4 @@ function fakerFind(...items) {
   };
 }
 
-module.exports = { loadOrdersRouter, callRoute, stubModule, fakerFind };
+module.exports = { loadOrdersRouter, callRoute, request, stubModule, fakerFind };

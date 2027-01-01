@@ -36,4 +36,7 @@ const orderSchema = new mongoose.Schema({
   toJSON: { virtuals: true, versionKey: false, transform: (doc, ret) => { ret.id = ret._id; delete ret._id; } },
 });
 
+// Soporta el barrido de órdenes pending vencidas (status + createdAt) y las métricas por estado/rango.
+orderSchema.index({ status: 1, createdAt: 1 });
+
 module.exports = mongoose.model('Order', orderSchema);
