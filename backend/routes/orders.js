@@ -37,6 +37,18 @@ async function expireStalePendingOrders() {
   );
 }
 
+// Lectura pura: ¿esta orden pending ya superó el TTL? Se evalúa en memoria, sin escribir en MongoDB.
+function isExpiredPending(order) {
+  if (!order || order.status !== 'pending') {
+    return false;
+  }
+  const createdAt = new Date(order.createdAt).getTime();
+  if (!Number.isFinite(createdAt)) {
+    return false;
+  }
+  return Date.now() - createdAt > ttlMs();
+}
+
 const MAX_ORDER_ITEMS = 50;
 
 // Valida items contra el catálogo y recalcula nombre/precio desde MongoDB.
@@ -143,7 +155,7 @@ async function decrementStockAtomically(groupedItems) {
 }
 
 // POST /api/orders — Crear orden desde el carrito
-router.post('/', orderWriteLimiter, async (req, res) => {
+router.post('/', orderWriteLimiter, async (req, res, next) => {
   try {
     const { customerName, customerPhone, items } = req.body;
 
@@ -169,13 +181,14 @@ router.post('/', orderWriteLimiter, async (req, res) => {
     logger.info({ code: order.code, itemCount: itemsResult.items.length, total: itemsResult.total }, 'Order created');
     res.status(201).json(order);
   } catch (err) {
+    if (err && err.name === 'CastError') return next(err);
     logger.error({ err, route: 'POST /api/orders' }, 'Failed to create order');
     res.status(500).json({ error: 'Error al crear la orden' });
   }
 });
 
 // POST /api/orders/manual — Registrar una venta externa (admin), descuenta stock
-router.post('/manual', authenticate, async (req, res) => {
+router.post('/manual', authenticate, async (req, res, next) => {
   try {
     const { customerName, customerPhone, saleDate, items } = req.body;
 
@@ -262,13 +275,14 @@ router.post('/manual', authenticate, async (req, res) => {
     logger.info({ code: order.code, itemCount: orderItems.length, total }, 'Manual order created');
     res.status(201).json(order);
   } catch (err) {
+    if (err && err.name === 'CastError') return next(err);
     logger.error({ err, route: 'POST /api/orders/manual' }, 'Failed to create manual order');
     res.status(500).json({ error: 'Error al registrar la venta' });
   }
 });
 
 // GET /api/orders — Listar órdenes paginadas (admin)
-router.get('/', authenticate, async (req, res) => {
+router.get('/', authenticate, async (req, res, next) => {
   try {
     await expireStalePendingOrders();
     const { status, q } = req.query;
@@ -293,13 +307,14 @@ router.get('/', authenticate, async (req, res) => {
       totalPages: Math.ceil(total / limit),
     });
   } catch (err) {
+    if (err && err.name === 'CastError') return next(err);
     logger.error({ err, route: 'GET /api/orders' }, 'Failed to list orders');
     res.status(500).json({ error: 'Error al listar órdenes' });
   }
 });
 
 // POST /api/orders/credit — Registrar venta a crédito (fiado), descuenta stock
-router.post('/credit', authenticate, async (req, res) => {
+router.post('/credit', authenticate, async (req, res, next) => {
   try {
     const { customerName, customerPhone, items } = req.body;
 
@@ -381,13 +396,14 @@ router.post('/credit', authenticate, async (req, res) => {
     logger.info({ code: order.code, customer: order.customerName, total }, 'Credit sale created');
     res.status(201).json(order);
   } catch (err) {
+    if (err && err.name === 'CastError') return next(err);
     logger.error({ err, route: 'POST /api/orders/credit' }, 'Failed to create credit sale');
     res.status(500).json({ error: 'Error al registrar el fiado' });
   }
 });
 
 // GET /api/orders/credit — Listar fiados paginados (admin)
-router.get('/credit', authenticate, async (req, res) => {
+router.get('/credit', authenticate, async (req, res, next) => {
   try {
     const { paymentStatus, q } = req.query;
     const filter = { source: 'fiado' };
@@ -420,13 +436,14 @@ router.get('/credit', authenticate, async (req, res) => {
       totalPending: totalPending[0]?.total || 0,
     });
   } catch (err) {
+    if (err && err.name === 'CastError') return next(err);
     logger.error({ err, route: 'GET /api/orders/credit' }, 'Failed to list credit sales');
     res.status(500).json({ error: 'Error al listar fiados' });
   }
 });
 
 // POST /api/orders/:id/payments — Registrar abono a un fiado
-router.post('/:id/payments', authenticate, async (req, res) => {
+router.post('/:id/payments', authenticate, async (req, res, next) => {
   try {
     const order = await Order.findById(req.params.id);
     if (!order) return res.status(404).json({ error: 'Orden no encontrada' });
@@ -456,13 +473,14 @@ router.post('/:id/payments', authenticate, async (req, res) => {
     logger.info({ code: order.code, amount: numAmount, remaining: order.total - order.amountPaid }, 'Payment recorded');
     res.json(order);
   } catch (err) {
+    if (err && err.name === 'CastError') return next(err);
     logger.error({ err, route: 'POST /api/orders/:id/payments' }, 'Failed to record payment');
     res.status(500).json({ error: 'Error al registrar el abono' });
   }
 });
 
 // PATCH /api/orders/:id/total — Corregir el total de un fiado (no toca items ni stock)
-router.patch('/:id/total', authenticate, async (req, res) => {
+router.patch('/:id/total', authenticate, async (req, res, next) => {
   try {
     const order = await Order.findById(req.params.id);
     if (!order) return res.status(404).json({ error: 'Orden no encontrada' });
@@ -490,13 +508,14 @@ router.patch('/:id/total', authenticate, async (req, res) => {
     );
     res.json(order);
   } catch (err) {
+    if (err && err.name === 'CastError') return next(err);
     logger.error({ err, route: 'PATCH /api/orders/:id/total' }, 'Failed to correct credit total');
     res.status(500).json({ error: 'Error al corregir el total del fiado' });
   }
 });
 
 // GET /api/orders/stats — Resumen de ventas (admin)
-router.get('/stats', authenticate, async (req, res) => {
+router.get('/stats', authenticate, async (req, res, next) => {
   try {
     await expireStalePendingOrders();
     const totalOrders = await Order.countDocuments();
@@ -515,13 +534,14 @@ router.get('/stats', authenticate, async (req, res) => {
       totalRevenue: totalRevenue[0]?.total || 0,
     });
   } catch (err) {
+    if (err && err.name === 'CastError') return next(err);
     logger.error({ err, route: 'GET /api/orders/stats' }, 'Failed to get order stats');
     res.status(500).json({ error: 'Error al obtener estadísticas' });
   }
 });
 
 // GET /api/orders/summary?range=day|week|month — Resumen de ventas por período calendario (admin)
-router.get('/summary', authenticate, async (req, res) => {
+router.get('/summary', authenticate, async (req, res, next) => {
   try {
     await expireStalePendingOrders();
     const range = ['day', 'week', 'month'].includes(req.query.range) ? req.query.range : 'week';
@@ -594,26 +614,28 @@ router.get('/summary', authenticate, async (req, res) => {
       byCategory,
     });
   } catch (err) {
+    if (err && err.name === 'CastError') return next(err);
     logger.error({ err, route: 'GET /api/orders/summary' }, 'Failed to get order summary');
     res.status(500).json({ error: 'Error al obtener resumen' });
   }
 });
 
 // GET /api/orders/:code/status — Estado de la orden por código (público)
-router.get('/:code/status', orderStatusLimiter, async (req, res) => {
+router.get('/:code/status', orderStatusLimiter, async (req, res, next) => {
   try {
-    await expireStalePendingOrders();
-    const order = await Order.findOne({ code: req.params.code }, { code: 1, status: 1, confirmedAt: 1 });
+    const order = await Order.findOne({ code: req.params.code }, { code: 1, status: 1, confirmedAt: 1, createdAt: 1 });
     if (!order) return res.status(404).json({ error: 'Orden no encontrada' });
-    res.json({ code: order.code, status: order.status, confirmedAt: order.confirmedAt });
+    const status = isExpiredPending(order) ? 'cancelled' : order.status;
+    res.json({ code: order.code, status, confirmedAt: order.confirmedAt });
   } catch (err) {
+    if (err && err.name === 'CastError') return next(err);
     logger.error({ err, route: 'GET /api/orders/:code/status' }, 'Failed to get order status');
     res.status(500).json({ error: 'Error al consultar estado' });
   }
 });
 
 // PATCH /api/orders/:code/items — Actualizar items de una orden pendiente (público)
-router.patch('/:code/items', orderWriteLimiter, async (req, res) => {
+router.patch('/:code/items', orderWriteLimiter, async (req, res, next) => {
   try {
     const { items } = req.body;
 
@@ -626,6 +648,10 @@ router.patch('/:code/items', orderWriteLimiter, async (req, res) => {
     if (order.status !== 'pending') {
       logger.warn({ code: req.params.code, status: order.status }, 'Attempted to update non-pending order');
       return res.status(400).json({ error: `No se puede actualizar una orden con estado "${order.status}"` });
+    }
+    if (isExpiredPending(order)) {
+      logger.warn({ code: req.params.code, createdAt: order.createdAt }, 'Attempted to update expired pending order');
+      return res.status(400).json({ error: 'La orden expiró y ya no se puede actualizar' });
     }
 
     const itemsResult = await buildOrderItems(items);
@@ -640,26 +666,35 @@ router.patch('/:code/items', orderWriteLimiter, async (req, res) => {
 
     res.json(order);
   } catch (err) {
+    if (err && err.name === 'CastError') return next(err);
     logger.error({ err, route: 'PATCH /api/orders/:code/items' }, 'Failed to update order items');
     res.status(500).json({ error: 'Error al actualizar la orden' });
   }
 });
 
 // GET /api/orders/:code — Buscar por código
-router.get('/:code', authenticate, async (req, res) => {
+router.get('/:code', authenticate, async (req, res, next) => {
   try {
     const order = await Order.findOne({ code: req.params.code });
     if (!order) return res.status(404).json({ error: 'Orden no encontrada' });
     res.json(order);
   } catch (err) {
+    if (err && err.name === 'CastError') return next(err);
     logger.error({ err, route: 'GET /api/orders/:code' }, 'Failed to get order');
     res.status(500).json({ error: 'Error al buscar la orden' });
   }
 });
 
 // PATCH /api/orders/:id/confirm — Confirmar orden → descuenta stock
-router.patch('/:id/confirm', authenticate, async (req, res) => {
+router.patch('/:id/confirm', authenticate, async (req, res, next) => {
   try {
+    const found = await Order.findById(req.params.id);
+    if (!found) return res.status(404).json({ error: 'Orden no encontrada' });
+    if (isExpiredPending(found)) {
+      logger.warn({ code: found.code, createdAt: found.createdAt }, 'Attempted to confirm expired pending order');
+      return res.status(400).json({ error: 'La orden expiró y ya no se puede confirmar' });
+    }
+
     const order = await Order.findOneAndUpdate(
       { _id: req.params.id, status: 'pending' },
       { $set: { status: 'confirmed', confirmedAt: new Date() } },
@@ -689,13 +724,14 @@ router.patch('/:id/confirm', authenticate, async (req, res) => {
     logger.info({ code: order.code, total: order.total }, 'Order confirmed');
     res.json(order);
   } catch (err) {
+    if (err && err.name === 'CastError') return next(err);
     logger.error({ err, route: 'PATCH /api/orders/:id/confirm' }, 'Failed to confirm order');
     res.status(500).json({ error: 'Error al confirmar la orden' });
   }
 });
 
 // PATCH /api/orders/:id/cancel — Cancelar orden
-router.patch('/:id/cancel', authenticate, async (req, res) => {
+router.patch('/:id/cancel', authenticate, async (req, res, next) => {
   try {
     const order = await Order.findById(req.params.id);
     if (!order) return res.status(404).json({ error: 'Orden no encontrada' });
@@ -710,6 +746,7 @@ router.patch('/:id/cancel', authenticate, async (req, res) => {
     logger.info({ code: order.code }, 'Order cancelled');
     res.json(order);
   } catch (err) {
+    if (err && err.name === 'CastError') return next(err);
     logger.error({ err, route: 'PATCH /api/orders/:id/cancel' }, 'Failed to cancel order');
     res.status(500).json({ error: 'Error al cancelar la orden' });
   }

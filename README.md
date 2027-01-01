@@ -175,14 +175,14 @@ src/app/
   auth/         # login
   admin/        # layout + dashboard, ventas (resumen + venta manual), órdenes + detalle, créditos + detalle, productos, categorías, contacto (AuthGuard + JWT)
 backend/
-  server.js     # Express, CORS, rutas, conexión a Mongo
+  server.js     # Express, helmet, CORS, rutas, conexión a Mongo
   lib/r2.js     # S3Client para Cloudflare R2
   lib/logger.js # pino: logging estructurado (JSON prod)
   routes/       # auth, categories, products, orders (+ manual, credit, summary, stats...), config, images
   models/       # Category, Product, Order, Config (Mongoose)
-  middleware/   # auth.js (verify JWT) + rateLimit.js (express-rate-limit por IP)
+  middleware/   # auth.js (verify JWT), rateLimit.js (express-rate-limit por IP), errorHandler.js (CastError → 400, resto → 500)
   utils/        # slugify.js
-  test/         # tests de rutas con node:test (helpers.js + orders.credit.test.js)
+  test/         # tests de rutas con node:test (helpers.js + orders.*, security.*, public-cache, server.errors)
   seed.js       # carga catálogo + config de contacto + órdenes demo a MongoDB
   seed-real.js  # carga datos reales vía API (script operativo)
   clean.js      # vacía colecciones de MongoDB (script operativo, solo dev)

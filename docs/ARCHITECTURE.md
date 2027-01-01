@@ -146,7 +146,7 @@ Reglas derivadas:
 
 ```
 backend/
-  server.js            # express, cors, json, health, monta rutas, conecta Mongo
+  server.js            # express, helmet, cors, json, health, monta rutas, conecta Mongo
   lib/r2.js            # S3Client para Cloudflare R2
   lib/logger.js        # pino: logging estructurado (JSON prod)
   routes/auth.js       # POST /login → bcrypt.compare + jwt.sign
@@ -157,9 +157,10 @@ backend/
   routes/images.js     # POST / (admin JWT, upload → R2 → variantes WebP) + DELETE / (admin JWT, limpia URLs de R2)
   middleware/auth.js   # verify Authorization: Bearer JWT (authenticate + authenticateOptional)
   middleware/rateLimit.js # express-rate-limit por IP (login, escrituras públicas, estado de orden)
+  middleware/errorHandler.js # manejador global de errores (CastError → 400, resto → 500)
   utils/slugify.js     # slugify (sin acentos) + uniqueSlug (garantiza unicidad con sufijo -2, -3…)
   models/              # Category, Product, Order, Config
-  test/                # node:test: helpers.js (stubs de modelos/rutas) + orders.credit.test.js
+  test/                # node:test: helpers.js (stubs de modelos/rutas) + orders.*, security.*, public-cache, server.errors
   seed.js              # carga src/assets/data/*.json → MongoDB + Config de contacto + órdenes demo
   seed-real.js         # carga 12 categorías y 24 productos reales vía API (backend corriendo + ADMIN_USER/ADMIN_PASSWORD)
   clean.js             # vacía categorías, productos y órdenes de la DB apuntada por MONGODB_URI (solo dev)
@@ -169,6 +170,12 @@ backend/
 ### CORS
 
 `CORS_ORIGIN` env var (default `*`); si trae varios orígenes, se separan por comas. Render usa los orígenes de Cloudflare Pages.
+
+### Cabeceras de seguridad y manejo de errores
+
+- `helmet()` se aplica de forma global antes de CORS (la configuración de CORS no cambia): cabeceras de seguridad por defecto en todas las respuestas de la API.
+- El manejador global de errores vive en `middleware/errorHandler.js` y se monta al final de la cadena en `server.js`. Convierte un `CastError` de Mongoose (p. ej. `ObjectId` inválido en `:id`) en **HTTP 400** `{ error: 'ID inválido' }`; cualquier otro error sigue respondiendo **HTTP 500** `{ error: 'Algo salió mal' }` con el detalle solo en el logger.
+- Como cada ruta tiene su propio `try/catch`, los `catch` de `routes/*` derivan el `CastError` al manejador global con `next(err)` antes de loguear/responder 500, de modo que un `GET /api/products/not-an-objectid` o un `PATCH /api/orders/<id-invalido>/cancel` responden 400 y no 500. El resto de errores conserva el mensaje específico de cada ruta.
 
 ### Rate limiting y proxy
 
@@ -198,7 +205,7 @@ pino con JSON estructurado en prod (Render stdout), sin transformación en dev. 
 - **Render es efímero** → los archivos no viven en el servidor; el backend solo firma y sube al bucket. El frontend sirve las URLs públicas directo desde R2 (los `<img>` no requieren CORS para display).
 - `ProductImage` (modelo Mongo) guarda `variants: [{ width, url }]` junto a `url`; `normalizeImages()` los preserva/limpia en `POST/PUT /api/products`. La galería del detalle usa las variantes para `srcset` (`400w/800w/1200w`, `sizes="(min-width: 720px) 520px, 100vw"`) y thumbnails clickeables; productos viejos sin variantes siguen funcionando (sin srcset).
 - Frontend: `ImageService.uploadImage(file)` → `POST /api/images` multipart (el `AuthInterceptor` agrega el Bearer); el formulario de producto tiene input de archivo que sube y rellena `imageUrl` + `variants` (mantiene el campo de URL manual para pegadas externas). Los errores del backend (mime, tamaño, procesado) se muestran en el formulario.
-- **Eliminación**: `DELETE /api/products/:id` borra imágenes de R2 al eliminar el producto. `PUT /api/products/:id` calcula el diff de URLs y borra las huérfanas. `DELETE /api/images` limpia URLs específicas (cancelar uploads pendientes). Pendiente: custom domain (la `Public Development URL` de R2 es rate-limited, no apta producción).
+- **Eliminación**: `DELETE /api/products/:id` borra imágenes de R2 al eliminar el producto. `PUT /api/products/:id` calcula el diff de URLs y borra las huérfanas. `DELETE /api/images` limpia URLs específicas (cancelar uploads pendientes); valida que `urls` sea un array no vacío de strings no vacíos (400 si no). `deleteImageUrls()` solo borra URLs cuyo prefijo coincide con `R2_PUBLIC_URL` **normalizado con `/` final** (`${publicUrl.replace(/\/$/, '')}/`), de modo que dominios que solo comparten el texto de la URL pública (p. ej. `https://pub-x.r2.dev.evil.com/...`) se ignoran. Pendiente: custom domain (la `Public Development URL` de R2 es rate-limited, no apta producción).
 
 ### Resumen de ventas por período
 
@@ -221,7 +228,17 @@ pino con JSON estructurado en prod (Render stdout), sin transformación en dev. 
 
 ### TTL perezoso de órdenes pendientes
 
-Las órdenes `pending` huérfanas (p. ej. cliente que vació el carrito o abandonó el flujo) se auto-cancelan sin cron ni TTL de Atlas: `expireStalePendingOrders()` se ejecuta **bajo demanda** al inicio de `GET /api/orders` (lista admin), `GET /api/orders/stats`, `GET /api/orders/summary` y `GET /api/orders/:code/status` (público), marcando como `cancelled` toda `pending` con `createdAt` más antiguo que `ORDER_TTL_HOURS` (default **48h**). No borra documentos — el historial y las stats se conservan en `cancelled`. Efecto: al ingresar al dashboard admin, las huérfanas vencidas aparecen canceladas de inmediato; el cliente que verifica un código viejo ve `cancelled`. Tradeoff aceptado: el barrido solo corre al leer (una pestaña de admin abierta sin recargar no lo dispara).
+Las órdenes `pending` huérfanas (p. ej. cliente que vació el carrito o abandonó el flujo) se auto-cancelan sin cron ni TTL de Atlas: `expireStalePendingOrders()` se ejecuta **bajo demanda** al inicio de `GET /api/orders` (lista admin), `GET /api/orders/stats` y `GET /api/orders/summary`, marcando como `cancelled` toda `pending` con `createdAt` más antiguo que `ORDER_TTL_HOURS` (default **48h**). No borra documentos — el historial y las stats se conservan en `cancelled`. Efecto: al ingresar al dashboard admin, las huérfanas vencidas aparecen canceladas de inmediato.
+
+- `GET /api/orders/:code/status` (público) es **lectura pura**: no ejecuta `updateMany`. Si la orden está `pending` y `createdAt` superó `ORDER_TTL_HOURS`, responde `status: 'cancelled'` evaluándolo en memoria (`isExpiredPending`), sin escribir en MongoDB.
+- `PATCH /api/orders/:code/items` y `PATCH /api/orders/:id/confirm` rechazan con **400** una orden `pending` cuyo `createdAt` ya superó el TTL (no se actualiza ni se confirma).
+- Índice `{ status: 1, createdAt: 1 }` en `models/Order.js` para el barrido y las métricas por estado/rango.
+- Tradeoff aceptado: el barrido en DB solo corre al leer la lista/stats/summary (una pestaña de admin abierta sin recargar no lo dispara).
+
+### Lecturas públicas: `lean()` y `Cache-Control`
+
+- `GET /api/products`, `GET /api/categories` y `GET /api/config` consultan con `.lean()` (documentos planos de Mongoose, sin hidratar). Como `lean()` omite el `toJSON` de los modelos, las rutas re-serializan el resultado (`serializeProduct`, `serializeCategory`) para conservar el contrato JSON: `id` en lugar de `_id`, sin `__v` y `id` por imagen (`<productId>-img-N`).
+- Cabeceras: `GET /api/categories` y `GET /api/config` → `Cache-Control: public, max-age=60, s-maxage=300`; `GET /api/products` público → `Cache-Control: public, max-age=30, s-maxage=120`. La variante admin `GET /api/products?all=true` (con token) **no** envía cabecera de caché.
 
 ## Variables de entorno y secrets
 

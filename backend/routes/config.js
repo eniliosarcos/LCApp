@@ -8,15 +8,16 @@ const { DEFAULT_CONTACT } = Config;
 const SITE_KEY = 'site';
 
 async function getConfig() {
-  return Config.findOne({ key: SITE_KEY });
+  return Config.findOne({ key: SITE_KEY }).lean();
 }
 
 // GET /api/config — público: datos de contacto para footer y carrito.
 // Si aún no existe configuración (p.ej. primer deploy en producción), devuelve
 // los defaults de DEFAULT_CONTACT en lugar de 404; el admin los edita y el PUT crea el doc.
-router.get('/', async (req, res) => {
+router.get('/', async (req, res, next) => {
   try {
     const config = await getConfig();
+    res.set('Cache-Control', 'public, max-age=60, s-maxage=300');
     if (!config) {
       const { key, ...contact } = DEFAULT_CONTACT;
       return res.json(contact);
@@ -28,13 +29,14 @@ router.get('/', async (req, res) => {
       telegram: config.telegram,
     });
   } catch (err) {
+    if (err && err.name === 'CastError') return next(err);
     logger.error({ err, route: 'GET /api/config' }, 'Failed to get config');
     res.status(500).json({ error: 'Error al obtener la configuración' });
   }
 });
 
 // PUT /api/config — solo admin: actualiza los datos de contacto
-router.put('/', authenticate, async (req, res) => {
+router.put('/', authenticate, async (req, res, next) => {
   try {
     const { whatsapp, whatsappDisplay, instagram, telegram } = req.body;
     if ([whatsapp, whatsappDisplay, instagram, telegram].every(value => value === undefined)) {
@@ -66,6 +68,7 @@ router.put('/', authenticate, async (req, res) => {
       telegram: updated.telegram,
     });
   } catch (err) {
+    if (err && err.name === 'CastError') return next(err);
     logger.error({ err, route: 'PUT /api/config' }, 'Failed to update config');
     res.status(500).json({ error: 'Error al actualizar la configuración' });
   }

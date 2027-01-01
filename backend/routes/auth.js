@@ -6,7 +6,7 @@ const logger = require('../lib/logger');
 const { loginLimiter } = require('../middleware/rateLimit');
 
 // POST /api/auth/login — Login del administrador
-router.post('/login', loginLimiter, async (req, res) => {
+router.post('/login', loginLimiter, async (req, res, next) => {
   try {
     const { username, password } = req.body;
 
@@ -38,6 +38,7 @@ router.post('/login', loginLimiter, async (req, res) => {
       user: { username: adminUser, displayName: 'Administrador', role: 'admin' },
     });
   } catch (err) {
+    if (err && err.name === 'CastError') return next(err);
     logger.error({ err }, 'Login error');
     res.status(500).json({ error: 'Error al procesar el login' });
   }

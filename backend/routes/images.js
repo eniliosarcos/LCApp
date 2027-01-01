@@ -65,7 +65,7 @@ const upload = multer({
 });
 
 // POST /api/images — solo admin: sube una imagen, genera variantes WebP y las guarda en R2.
-router.post('/', authenticate, upload.single('file'), async (req, res) => {
+router.post('/', authenticate, upload.single('file'), async (req, res, next) => {
   try {
     if (!req.file) {
       return res.status(400).json({ error: 'Debes adjuntar una imagen' });
@@ -92,6 +92,7 @@ router.post('/', authenticate, upload.single('file'), async (req, res) => {
     logger.info({ folder: buildFolder(req.body.slug), variantCount: result.variants.length }, 'Image uploaded');
     res.status(201).json({ variants: result.variants, primaryUrl: result.primaryUrl });
   } catch (err) {
+    if (err && err.name === 'CastError') return next(err);
     if (err instanceof multer.MulterError) {
       const message = err.code === 'LIMIT_FILE_SIZE' ? 'La imagen no puede superar los 5 MB' : err.message;
       return res.status(400).json({ error: message });
@@ -105,15 +106,19 @@ router.post('/', authenticate, upload.single('file'), async (req, res) => {
 });
 
 // DELETE /api/images — admin: borra imágenes de R2 por URL (cleanup de huérfanas).
-router.delete('/', authenticate, async (req, res) => {
+router.delete('/', authenticate, async (req, res, next) => {
   try {
-    const { urls } = req.body;
+    const { urls } = req.body || {};
     if (!Array.isArray(urls) || !urls.length) {
       return res.status(400).json({ error: 'Se requiere un array de URLs' });
+    }
+    if (!urls.every(url => typeof url === 'string' && url.trim() !== '')) {
+      return res.status(400).json({ error: 'Las URLs deben ser strings no vacíos' });
     }
     await deleteImageUrls(urls);
     res.json({ deleted: urls.length });
   } catch (err) {
+    if (err && err.name === 'CastError') return next(err);
     logger.error({ err, urlCount: urls?.length }, 'Failed to delete images');
     res.status(500).json({ error: 'Error al eliminar imágenes' });
   }
